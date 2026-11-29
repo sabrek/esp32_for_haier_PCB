@@ -1,0 +1,317 @@
+# Uriel v1.0 — "esp for haier replacement": ESP32-C3 replacement for the Wi-Fi module of Haier hOn air conditioners.
+# Modbus TCP + HTTP (web UI / REST). Board v2.0 (with RS485 / Modbus RTU): uriel-v2.yaml.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Jacek 'Sabr' Karolak
+#
+# One file for all units — pass the name when building, e.g.
+#   esphome -s name ac-living-room -s friendly "AC living room" run uriel.yaml
+# Passwords and keys: secrets.yaml next to this file (see secrets.yaml.example; keep it out of git).
+#
+# The air-conditioner protocol is handled by ESPHome's `haier` component and the HaierProtocol library,
+# both by Pavlo Dudnytskyi (https://github.com/paveldn/HaierProtocol).
+
+substitutions:
+  name: uriel
+  friendly: Air conditioner
+  # Modbus TCP clients allowed to connect (e.g. your PLC / home automation controller). Change to your network!
+  modbus_client_1: 192.168.1.10/32
+  modbus_client_2: 192.168.1.11/32
+  rs485: "false"            # v1.0 has no RS485 — registers 30/31 are inactive (uriel-v2.yaml sets "true")
+  rs485_address: "69"       # default Modbus RTU address (v2.0), until register 30 is written
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly}
+  project:
+    name: sabr.uriel
+    version: "1.0"
+  includes:
+    - uriel_modbus.h
+
+# Modbus TCP server (own component, components/modbus_tcp).
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [modbus_tcp]
+
+globals:
+  - id: rtu_adres              # register 30 (v2.0): Modbus RTU address 1–247, kept after restart
+    type: int
+    restore_value: true
+    initial_value: '${rs485_address}'
+  - id: rtu_baud_kod           # register 31 (v2.0): 0 = 9600, 1 = 19200, 2 = 38400; applied after restart
+    type: int
+    restore_value: true
+    initial_value: '0'
+  - id: ostatni_alarm          # register 34: code of the last active alarm, -1 = none
+    type: int
+    restore_value: false
+    initial_value: '-1'
+  - id: ostatni_tryb           # for "on" (register 0): return to the last mode other than off
+    type: int
+    restore_value: true
+    initial_value: '2'         # cool
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+# logs over native USB-C (the air-conditioner UART is separate)
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+  baud_rate: 0
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    password: !secret ap_password
+
+captive_portal:
+
+# Web UI (http://<board address>/) — control and logs without Home Assistant; also REST for HTTP integrations.
+web_server:
+  port: 80
+  version: 3
+  auth:
+    type: basic            # many controllers (e.g. Loxone) only do "basic"; from ESPHome 2027.1 the default is "digest"
+    username: admin
+    password: !secret web_password
+
+# J1: pin 4 = module TX (white), pin 3 = module RX (green) -> via Q1/Q2 level shifters to GPIO6/GPIO7.
+# If the air conditioner does not answer: swap tx_pin and rx_pin (the level shifters are bidirectional).
+uart:
+  - id: ac_port
+    tx_pin: GPIO6
+    rx_pin: GPIO7
+    baud_rate: 9600
+
+status_led:
+  pin: GPIO3
+
+# Entity name = REST path (/climate/AC/...) — keep it short, without spaces.
+climate:
+  - platform: haier
+    id: haier_ac
+    protocol: hOn
+    name: AC
+    uart_id: ac_port
+    # Away = keep ~10 °C when heating; not every model has it (ESPHome default is only BOOST and SLEEP)
+    supported_presets: [BOOST, SLEEP, AWAY]
+    on_alarm_start:
+      - lambda: |-
+          id(ostatni_alarm) = code;
+          id(alarm_txt).publish_state(std::to_string(code) + ": " + message);
+    on_alarm_end:
+      - lambda: |-
+          if (id(ostatni_alarm) == code) {
+            id(ostatni_alarm) = -1;
+            id(alarm_txt).publish_state("none");
+          }
+    on_state:
+      - lambda: |-
+          if (x.mode != climate::CLIMATE_MODE_OFF) id(ostatni_tryb) = (int) x.mode;
+    visual:
+      min_temperature: 16 °C
+      max_temperature: 30 °C
+      temperature_step: 1 °C
+
+sensor:
+  - platform: wifi_signal
+    id: wifi_rssi
+    name: Wi-Fi signal
+    update_interval: 60s
+  # Data from the air conditioner (hOn). Some models do not report everything — then the value is NaN.
+  - platform: haier
+    haier_id: haier_ac
+    outdoor_temperature:
+      id: t_zewn
+      name: Outdoor temperature
+    indoor_coil_temperature:
+      id: t_parownik
+      name: Indoor coil temperature
+    compressor_frequency:
+      id: spr_hz
+      name: Compressor frequency
+    compressor_current:
+      id: spr_a
+      name: Compressor current
+    humidity:
+      id: wilg
+      name: Humidity
+    power:
+      id: moc
+      name: Power
+    # outdoor unit diagnostics (if the model reports them)
+    outdoor_coil_temperature:
+      id: t_wym_zew
+      name: Outdoor coil temperature
+    outdoor_defrost_temperature:
+      id: t_odszr
+      name: Defrost temperature
+    outdoor_in_air_temperature:
+      id: t_zew_wlot
+      name: Outdoor unit air in
+    outdoor_out_air_temperature:
+      id: t_zew_wylot
+      name: Outdoor unit air out
+    expansion_valve_open_degree:
+      id: zawor_exv
+      name: Expansion valve opening
+  - platform: template
+    id: alarmy_liczba
+    name: Active alarms
+    accuracy_decimals: 0
+    update_interval: 20s
+    lambda: return id(haier_ac).get_active_alarm_count();
+  - platform: uptime
+    name: Uptime
+
+button:
+  - platform: restart
+    name: Restart
+  - platform: haier
+    haier_id: haier_ac
+    self_cleaning:
+      id: btn_samooczyszczanie
+      name: Self cleaning
+    steri_cleaning:
+      id: btn_sterylizacja
+      name: Sterilization 56 C
+
+switch:
+  - platform: haier
+    haier_id: haier_ac
+    display:
+      id: sw_wyswietlacz
+      name: Display
+    beeper:
+      id: sw_dzwiek
+      name: Beeper
+    health_mode:
+      id: sw_health
+      name: Health mode
+    quiet_mode:
+      id: sw_cichy
+      name: Quiet mode
+
+select:
+  - platform: haier
+    haier_id: haier_ac
+    vertical_airflow:
+      id: lamele_pion
+      name: Vertical airflow
+    horizontal_airflow:
+      id: lamele_poziom
+      name: Horizontal airflow
+
+binary_sensor:
+  - platform: haier
+    haier_id: haier_ac
+    compressor_status:
+      id: spr_on
+      name: Compressor running
+    defrost_status:
+      id: odszr
+      name: Defrost
+    indoor_fan_status:
+      id: went_wew
+      name: Indoor fan running
+    outdoor_fan_status:
+      id: went_zew
+      name: Outdoor fan running
+    four_way_valve_status:
+      id: zawor_4d
+      name: Four-way valve
+    indoor_electric_heating_status:
+      id: grzalka
+      name: Electric heater
+
+# One text for HTTP integrations (GET /text_sensor/Status): field=value;... — codes as in the Modbus registers.
+# Fields without a value (NaN) are skipped. ok=1: the air conditioner answers.
+# No field name (with "=") is contained in another one, so substring matching (e.g. Loxone "field=\v") is safe.
+text_sensor:
+  - platform: haier
+    haier_id: haier_ac
+    cleaning_status:
+      name: Cleaning status
+    protocol_version:
+      name: Protocol version
+    appliance_name:
+      name: Model
+  - platform: template
+    id: alarm_txt              # last active alarm "code: description" (from on_alarm_start)
+    name: Alarm
+  - platform: template
+    id: loxone_txt
+    name: Status
+    update_interval: 20s
+    lambda: |-
+      std::string s = "uriel;";
+      char b[24];
+      auto add = [&](const char *k, float v, int dec) {
+        if (std::isnan(v)) return;
+        snprintf(b, sizeof b, "%s=%.*f;", k, dec, v); s += b;
+      };
+      auto bs = [](binary_sensor::BinarySensor *x) { return x->has_state() ? (x->state ? 1.0f : 0.0f) : NAN; };
+      auto code = [](int32_t v) { return v == 0xFFFF ? NAN : (float) v; };
+      auto &c = *id(haier_ac);
+      bool ok = !std::isnan(c.current_temperature);
+      add("onoff", c.mode == climate::CLIMATE_MODE_OFF ? 0 : 1, 0);
+      add("mode", (float) c.mode, 0);
+      add("t_set", c.target_temperature, 1);
+      add("t_room", c.current_temperature, 1);
+      add("fan", c.fan_mode.has_value() ? (float) *c.fan_mode : NAN, 0);
+      add("action", (float) c.action, 0);
+      add("t_outdoor", id(t_zewn).state, 1);
+      add("t_coil_in", id(t_parownik).state, 1);
+      add("comp_hz", id(spr_hz).state, 0);
+      add("comp_a", id(spr_a).state, 1);
+      add("hum", id(wilg).state, 0);
+      add("power_w", id(moc).state, 0);
+      add("comp_run", bs(id(spr_on)), 0);
+      add("defrost_run", bs(id(odszr)), 0);
+      add("rssi", id(wifi_rssi).state, 0);
+      add("preset", (float) uriel::preset_to_modbus(c.preset), 0);
+      add("quiet", c.get_quiet_mode_state() ? 1 : 0, 0);
+      add("display", c.get_display_state() ? 1 : 0, 0);
+      add("beeper", c.get_beeper_state() ? 1 : 0, 0);
+      add("health", c.get_health_mode() ? 1 : 0, 0);
+      add("vane_v", code(uriel::vertical_to_modbus(c.get_vertical_airflow())), 0);
+      add("vane_h", code(uriel::horizontal_to_modbus(c.get_horizontal_airflow())), 0);
+      add("clean", (float) (int) c.get_cleaning_status(), 0);
+      add("t_coil_out", id(t_wym_zew).state, 1);
+      add("t_defrost", id(t_odszr).state, 1);
+      add("t_odu_in", id(t_zew_wlot).state, 1);
+      add("t_odu_exh", id(t_zew_wylot).state, 1);
+      add("exv", id(zawor_exv).state, 0);
+      add("fan_in_run", bs(id(went_wew)), 0);
+      add("fan_out_run", bs(id(went_zew)), 0);
+      add("valve4", bs(id(zawor_4d)), 0);
+      add("heater", bs(id(grzalka)), 0);
+      add("alarms", c.get_active_alarm_count(), 0);
+      add("alarm", (float) id(ostatni_alarm), 0);   // -1 = no active alarm
+      s += ok ? "ok=1" : "ok=0";
+      return s;
+
+# Modbus register map (holding, functions 03/04 read, 06/16 write; unit ID 1; port 502).
+# No value: 0x8000 (int16) / 0xFFFF (uint16). Description: ../docs/registers.md
+modbus_tcp:
+  port: 502
+  unit_id: 1
+  idle_timeout: 60s
+  allowed_ips:
+    - ${modbus_client_1}
+    - ${modbus_client_2}
+  registers: !include uriel-registers.yaml

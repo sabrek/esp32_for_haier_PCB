@@ -1,0 +1,35 @@
+esphome:
+  name: rtutesttrue
+host:
+logger:
+  level: INFO
+external_components:
+  - source: {type: local, path: ../..}
+    components: [modbus_tcp]
+substitutions:
+  rs485: "true"
+globals:
+  - id: rtu_adres
+    type: int
+    initial_value: '1'
+  - id: rtu_baud_kod
+    type: int
+    initial_value: '0'
+modbus_tcp:
+  port: 15030
+  allowed_ips: [127.0.0.1/32]
+  registers:
+    - address: 30          # Modbus RTU address 1–247 (R/W), applied within 1 s, kept after restart
+      read_lambda: |-
+        return ${rs485} ? id(rtu_adres) : 0xFFFF;
+      write_lambda: |-
+        if (!${rs485} || x < 1 || x > 247) return false;
+        id(rtu_adres) = x;
+        return true;
+    - address: 31          # RTU baud rate: 0 = 9600, 1 = 19200, 2 = 38400 (R/W), applied after restart
+      read_lambda: |-
+        return ${rs485} ? id(rtu_baud_kod) : 0xFFFF;
+      write_lambda: |-
+        if (!${rs485} || x > 2) return false;
+        id(rtu_baud_kod) = x;
+        return true;

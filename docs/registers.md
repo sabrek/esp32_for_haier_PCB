@@ -1,0 +1,128 @@
+# Uriel — Modbus registers
+
+The same register map is served over **Modbus TCP** (Wi-Fi, v1.0 and v2.0) and **Modbus RTU** (RS485, v2.0 only).
+Source of truth: [`firmware/uriel-registers.yaml`](../firmware/uriel-registers.yaml) (read/write lambdas).
+
+## Common rules
+
+| | |
+|---|---|
+| Modbus TCP | port **502**, unit ID **1** (also answers 0 and 255); only clients listed in `allowed_ips` (substitutions `modbus_client_1/2` in `uriel.yaml`); one client at a time, disconnected after 60 s idle |
+| Modbus RTU (v2.0) | connector J3 (A, B, GND), default address **69**, **9600 8N1**; address and baud rate in registers 30/31 or in the web UI |
+| Registers | holding, 16 bit; read with **03** (or 04), write with **06** (or 16) |
+| Addressing | address = register number counted from 0 (no −40001 offset) |
+| Types | **U16** 0…65535, **S16** −32768…32767 |
+| No value | **0x8000** for S16, **0xFFFF** for U16 — the model does not report it, or no communication with the air conditioner |
+| Errors | value out of range → exception **03**; write to a read-only or missing register → exception **02** |
+| Free addresses | 35–39 and 43+ — reading a block across them gives exception 02, so read registers one by one |
+| Model support | not every Haier model supports everything (Away, Health, some outdoor sensors) — then a write changes nothing and a read returns "no value" or a constant |
+
+## Map
+
+| Address | Name | Access | Type | Values |
+|---|---|---|---|---|
+| 0 | On/off | R/W | U16 | 0 off, 1 on (on = last used mode) |
+| 1 | Mode | R/W | U16 | 0 off, 1 auto, 2 cool, 3 heat, 4 fan only, 5 dry |
+| 2 | Target temperature | R/W | U16 | ×0.1 °C, 160–300 |
+| 3 | Fan speed | R/W | U16 | 2 auto, 3 low, 4 medium, 5 high |
+| 4 | Swing | R/W | U16 | 0 off, 1 vertical, 2 horizontal, 3 both |
+| 5 | Preset | R/W | U16 | 0 none, 1 Turbo, 2 Sleep, 3 Away (~10 °C when heating; not all models) |
+| 6 | Quiet mode | R/W | U16 | 0/1 |
+| 7 | Display | R/W | U16 | 0 off, 1 on |
+| 8 | Beeper | R/W | U16 | 0 silent, 1 beeps |
+| 9 | Health mode | R/W | U16 | 0/1 (ionizer, if the model has it) |
+| 10 | Room temperature | R | S16 | ×0.1 °C |
+| 11 | Outdoor temperature | R | S16 | ×0.1 °C |
+| 12 | Indoor coil temperature | R | S16 | ×0.1 °C |
+| 13 | Action | R | U16 | 0 off, 2 cooling, 3 heating, 4 idle, 5 drying, 6 fan, 7 defrosting |
+| 14 | Compressor frequency | R | U16 | Hz |
+| 15 | Compressor current | R | U16 | ×0.1 A |
+| 16 | Humidity | R | U16 | % (if the model reports it) |
+| 17 | Power | R | U16 | W (if the model reports it) |
+| 18 | Compressor running | R | U16 | 0/1 |
+| 19 | Defrost | R | U16 | 0/1 |
+| 20 | Wi-Fi signal | R | S16 | dBm |
+| 21 | Communication OK | R | U16 | 1 = air conditioner answers |
+| 22 | Outdoor coil temperature | R | S16 | ×0.1 °C |
+| 23 | Defrost temperature | R | S16 | ×0.1 °C (outdoor unit defrost sensor) |
+| 24 | Outdoor unit air in | R | S16 | ×0.1 °C |
+| 25 | Outdoor unit air out | R | S16 | ×0.1 °C |
+| 26 | Expansion valve opening | R | U16 | valve steps |
+| 27 | Indoor fan running | R | U16 | 0/1 |
+| 28 | Outdoor fan running | R | U16 | 0/1 |
+| 29 | Four-way valve | R | U16 | 0/1 (cooling ↔ heating) |
+| 30 | RTU address | R/W | U16 | 1–247, default 69 (v2.0 only) |
+| 31 | RTU baud rate | R/W | U16 | 0 = 9600, 1 = 19200, 2 = 38400 (v2.0 only, after restart) |
+| 32 | Electric heater | R | U16 | 0/1 |
+| 33 | Active alarms | R | U16 | number of active alarms |
+| 34 | Alarm code | R | S16 | last active alarm code, -1 = none |
+| 40 | Vertical airflow | R/W | U16 | 0 auto (swing), 1 health up, 2 max up, 3 up, 4 center, 5 down, 6 max down, 7 health down |
+| 41 | Horizontal airflow | R/W | U16 | 0 auto (swing), 1 max left, 2 left, 3 center, 4 right, 5 max right |
+| 42 | Cleaning | R/W | U16 | read: 0 none, 1 self cleaning, 2 sterilization; write: 1 = start self cleaning, 2 = start sterilization 56 °C |
+
+## Details
+
+**0 On/off** — writing 1 turns the unit on in the **last used mode** (remembered across restarts, default cool);
+writing 0 turns it off. Use register 1 to choose the mode.
+
+**1 Mode** — writing a mode other than 0 also turns the unit on. "Auto" is the air conditioner's own heat/cool mode.
+
+**2 Target temperature** — ×0.1 °C, 16.0–30.0 °C, step 1 °C (intermediate values are rounded by the unit).
+
+**3 Fan speed** — values 0 and 1 are not used by hOn. Quiet mode is separate (register 6).
+
+**4 Swing** — switches louvre **movement** on/off. A fixed louvre position is set with registers 40/41.
+
+**5 Preset** — Turbo (maximum power for a while), Sleep (night mode), Away (keeps ~10 °C when heating; only some
+models). Works only when the unit is on; some presets are accepted only in some modes.
+
+**6–9 Quiet mode, Display, Beeper, Health** — 0/1. Display = digits/LEDs on the indoor unit. Beeper = beep on each
+command (worth turning off for automation at night; remembered by Uriel). Health = ionizer, only on some models.
+
+**10–12 Temperatures** — room (indoor unit sensor), outdoor (outdoor unit air sensor), indoor coil (a few °C when
+cooling, 30–50 °C when heating).
+
+**13 Action** — what the unit is **doing now** (mode = what it should do). E.g. mode heat + action idle = target reached.
+
+**14–19 Compressor, humidity, power, defrost** — compressor frequency (0 = stopped) and current are reported by the
+unit (estimates, not a meter). Humidity and power only on some models. Defrost = 1 while the outdoor unit defrosts
+(winter, heating; the indoor unit stops blowing for a few minutes).
+
+**20 Wi-Fi signal** — dBm; above −67 good, below −80 poor.
+
+**21 Communication OK** — **check this first.** 0 = no data from the air conditioner (cable, swapped RX/TX,
+unit without power); all other readings are then "no value".
+
+**22–29 Outdoor unit diagnostics** — outdoor coil, defrost sensor, air in/out of the outdoor unit (×0.1 °C),
+electronic expansion valve opening (steps, relative), indoor/outdoor fan running, four-way valve (which value means
+which direction depends on the model).
+
+**30 RTU address** (v2.0) — 1–247, default 69. Applied within 1 s; the response to the write itself still comes
+from the old address. Every Uriel on one bus needs a different address. On v1.0: read 0xFFFF, write → exception 03.
+
+**31 RTU baud rate** (v2.0) — 0 = 9600, 1 = 19200, 2 = 38400, always 8N1. **Applied after restart** (Restart
+button in the web UI or power cycle). Registers 30/31 are also editable in the web UI ("RTU address", "RTU baud rate").
+
+**32 Electric heater** — 0/1, only models with an auxiliary heater.
+
+**33 Active alarms** — number of errors reported by the unit right now; > 0 = problem.
+
+**34 Alarm code** — code of the last reported active alarm (hOn numbering from 0), **−1 = none**. The text
+description is shown in the web UI ("Alarm") and in the ESPHome log. With several alarms it shows the last one;
+when that one clears it returns to −1 even if others are still active (see register 33). After a restart −1 until
+the next report.
+
+**40 Vertical airflow** — writing 1–7 sets a fixed position (and stops vertical swing); writing 0 starts vertical
+swing without touching horizontal swing. 0xFFFF = position not reported yet.
+
+**41 Horizontal airflow** — as register 40, positions 1–5; only models with movable horizontal louvres.
+
+**42 Cleaning** — a command, not a setting: send it **once** (pulse). Self cleaning freezes and thaws the indoor
+coil; sterilization heats it to ~56 °C. Reads back 0 when the cycle ends. Writing 0 is rejected (exception 03) —
+to stop a cycle turn the unit off (register 0 = 0).
+
+## Loxone (template `integration/loxone/MB_Uriel_AirConditioner.xml`)
+
+Read with command 3; data type "16-bit signed" for S16 registers (10–12, 20, 22–25, 34), unsigned for the rest;
+registers marked ×0.1 are divided by 10 in the template. Write with command 6 (registers 0–9 and 40–42; target
+temperature is sent ×10). Polling: ~10–20 s for mode/temperatures/communication, 60 s or more for diagnostics.

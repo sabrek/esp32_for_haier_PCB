@@ -1,0 +1,38 @@
+esphome:
+  name: mbtest
+host:
+logger:
+  level: DEBUG
+external_components:
+  - source:
+      type: local
+      path: ../..
+    components: [modbus_tcp]
+globals:
+  - id: tryb
+    type: int
+    initial_value: '2'
+  - id: t_zad
+    type: int
+    initial_value: '240'
+modbus_tcp:
+  port: 15020
+  unit_id: 1
+  idle_timeout: 10s
+  allowed_ips:
+    - 127.0.0.1/32
+  registers:
+    - address: 1
+      read_lambda: return id(tryb);
+      write_lambda: |-
+        if (x > 5) return false;
+        id(tryb) = x; return true;
+    - address: 2
+      read_lambda: return id(t_zad);
+      write_lambda: |-
+        if (x < 160 || x > 300) return false;
+        id(t_zad) = x; return true;
+    - address: 10
+      read_lambda: return -55;   # int16: -5.5 °C
+    - address: 11
+      read_lambda: return 0x8000; # no value
