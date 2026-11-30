@@ -1,7 +1,7 @@
-# Uriel v2.0 — "esp for haier replacement" with RS485: everything from uriel.yaml (v1.0) + Modbus RTU on connector J3.
+# ESP_for_hOn_PCB v2.0 — "esp for haier replacement" with RS485: everything from esp_for_hon_pcb.yaml (v1.0) + Modbus RTU on connector J3.
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Jacek 'Sabr' Karolak
-# Flash: esphome -s name ac-living-room -s friendly "AC living room" run uriel-v2.yaml
+# Flash: esphome -s name ac-living-room -s friendly "AC living room" run esp_for_hon_pcb-v2.yaml
 # RS485: U4 SP3485 on UART0 (GPIO21 TX, GPIO20 RX), GPIO10 = DE/~RE.
 # RTU address and baud rate: registers 30 and 31 (write via Modbus TCP or RTU) or the web UI fields
 # "RTU address" / "RTU baud rate"; kept after restart. rs485_address = default until register 30 is written.
@@ -11,11 +11,11 @@ substitutions:
   rs485_address: "69"      # default Modbus RTU address
 
 packages:
-  uriel: !include uriel.yaml
+  esp_for_hon_pcb: !include esp_for_hon_pcb.yaml
 
 esphome:
   project:
-    name: sabr.uriel
+    name: sabr.ESP_for_hOn_PCB
     version: "2.0"
   on_boot:
     priority: 200
@@ -27,7 +27,7 @@ esphome:
           id(rs485_port).set_baud_rate(BAUD[k]);
           id(rs485_port).load_settings(false);
           id(rs485_srv).set_address((uint8_t) id(rtu_adres));
-          ESP_LOGI("uriel", "Modbus RTU: address %d, %u bps", id(rtu_adres), (unsigned) BAUD[k]);
+          ESP_LOGI("esp_for_hon_pcb", "Modbus RTU: address %d, %u bps", id(rtu_adres), (unsigned) BAUD[k]);
 
 uart:
   - id: rs485_port
@@ -51,9 +51,9 @@ modbus_server:
   - id: rs485_srv
     modbus_id: rs485_bus
     address: ${rs485_address}
-    registers: !include uriel-registers.yaml
+    registers: !include esp_for_hon_pcb-registers.yaml
 
-# Address from register 30 (global rtu_adres in uriel.yaml) — checked every 1 s; baud rate is set in on_boot above.
+# Address from register 30 (global rtu_adres in esp_for_hon_pcb.yaml) — checked every 1 s; baud rate is set in on_boot above.
 # The response to the write of register 30 itself still comes from the old address.
 interval:
   - interval: 1s
@@ -61,7 +61,7 @@ interval:
       - lambda: |-
           if (id(rs485_srv).get_address() != (uint8_t) id(rtu_adres)) {
             id(rs485_srv).set_address((uint8_t) id(rtu_adres));
-            ESP_LOGI("uriel", "Modbus RTU: new address %d", id(rtu_adres));
+            ESP_LOGI("esp_for_hon_pcb", "Modbus RTU: new address %d", id(rtu_adres));
           }
 
 # Web UI (http://<board address>/, password protected): same settings as registers 30/31.
@@ -80,7 +80,7 @@ number:
     set_action:
       - lambda: |-
           id(rtu_adres) = (int) x;
-          ESP_LOGI("uriel", "RTU address from web UI: %d", (int) x);
+          ESP_LOGI("esp_for_hon_pcb", "RTU address from web UI: %d", (int) x);
 
 select:
   - platform: template
@@ -99,4 +99,4 @@ select:
       - lambda: |-
           std::string v(x.c_str(), x.size());
           id(rtu_baud_kod) = v == "19200" ? 1 : (v == "38400" ? 2 : 0);
-          ESP_LOGI("uriel", "RTU baud rate from web UI: %s bps (applied after restart — Restart button)", v.c_str());
+          ESP_LOGI("esp_for_hon_pcb", "RTU baud rate from web UI: %s bps (applied after restart — Restart button)", v.c_str());

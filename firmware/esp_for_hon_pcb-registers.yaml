@@ -1,4 +1,4 @@
-# Uriel — Modbus register map (holding), shared by Modbus TCP (modbus_tcp, v1.0+) and Modbus RTU (RS485, v2.0).
+# ESP_for_hOn_PCB — Modbus register map (holding), shared by Modbus TCP (modbus_tcp, v1.0+) and Modbus RTU (RS485, v2.0).
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Jacek 'Sabr' Karolak
 # Values are returned as 16 bits; signed types (S16) are interpreted by the client.
@@ -23,7 +23,7 @@
     return true;
 - address: 2          # Target temperature: ×0.1 °C, 160–300 (R/W)
   read_lambda: |-
-    return uriel::u16(id(haier_ac).target_temperature, 10.0f);
+    return esp_for_hon_pcb::u16(id(haier_ac).target_temperature, 10.0f);
   write_lambda: |-
     if (x < 160 || x > 300) return false;
     auto call = id(haier_ac).make_call();
@@ -41,20 +41,20 @@
     return true;
 - address: 4          # Swing: 0 off, 1 vertical, 2 horizontal, 3 both (R/W)
   read_lambda: |-
-    return uriel::swing_to_modbus(id(haier_ac).swing_mode);
+    return esp_for_hon_pcb::swing_to_modbus(id(haier_ac).swing_mode);
   write_lambda: |-
     if (x > 3) return false;
     auto call = id(haier_ac).make_call();
-    call.set_swing_mode(uriel::swing_from_modbus(x));
+    call.set_swing_mode(esp_for_hon_pcb::swing_from_modbus(x));
     call.perform();
     return true;
 - address: 5          # Preset: 0 none, 1 Turbo, 2 Sleep, 3 Away (~10 °C when heating; not all models) (R/W)
   read_lambda: |-
-    return uriel::preset_to_modbus(id(haier_ac).preset);
+    return esp_for_hon_pcb::preset_to_modbus(id(haier_ac).preset);
   write_lambda: |-
     if (x > 3) return false;
     auto call = id(haier_ac).make_call();
-    call.set_preset(uriel::preset_from_modbus(x));
+    call.set_preset(esp_for_hon_pcb::preset_from_modbus(x));
     call.perform();
     return true;
 - address: 6          # Quiet mode: 0/1 (R/W)
@@ -87,28 +87,28 @@
     return true;
 - address: 10         # Room temperature: ×0.1 °C (R)
   read_lambda: |-
-    return uriel::i16x10(id(haier_ac).current_temperature);
+    return esp_for_hon_pcb::i16x10(id(haier_ac).current_temperature);
 - address: 11         # Outdoor temperature: ×0.1 °C (R)
   read_lambda: |-
-    return uriel::i16x10(id(t_zewn).state);
+    return esp_for_hon_pcb::i16x10(id(t_zewn).state);
 - address: 12         # Indoor coil temperature: ×0.1 °C (R)
   read_lambda: |-
-    return uriel::i16x10(id(t_parownik).state);
+    return esp_for_hon_pcb::i16x10(id(t_parownik).state);
 - address: 13         # Action: 0 off, 2 cooling, 3 heating, 4 idle, 5 drying, 6 fan, 7 defrosting (R)
   read_lambda: |-
     return (int) id(haier_ac).action;
 - address: 14         # Compressor frequency: Hz (R)
   read_lambda: |-
-    return uriel::u16(id(spr_hz).state);
+    return esp_for_hon_pcb::u16(id(spr_hz).state);
 - address: 15         # Compressor current: ×0.1 A (R)
   read_lambda: |-
-    return uriel::u16(id(spr_a).state, 10.0f);
+    return esp_for_hon_pcb::u16(id(spr_a).state, 10.0f);
 - address: 16         # Humidity: % (if the model reports it) (R)
   read_lambda: |-
-    return uriel::u16(id(wilg).state);
+    return esp_for_hon_pcb::u16(id(wilg).state);
 - address: 17         # Power: W (if the model reports it) (R)
   read_lambda: |-
-    return uriel::u16(id(moc).state);
+    return esp_for_hon_pcb::u16(id(moc).state);
 - address: 18         # Compressor running: 0/1 (R)
   read_lambda: |-
     return id(spr_on).has_state() ? (id(spr_on).state ? 1 : 0) : 0xFFFF;
@@ -117,35 +117,35 @@
     return id(odszr).has_state() ? (id(odszr).state ? 1 : 0) : 0xFFFF;
 - address: 20         # Wi-Fi signal: dBm (R)
   read_lambda: |-
-    return uriel::i16(id(wifi_rssi).state);
+    return esp_for_hon_pcb::i16(id(wifi_rssi).state);
 - address: 21         # Communication OK: 1 = air conditioner answers (R)
   read_lambda: |-
     return std::isnan(id(haier_ac).current_temperature) ? 0 : 1;
 # --- outdoor unit diagnostics and states (0x8000 / 0xFFFF if the model does not report them) ---
 - address: 22         # Outdoor coil temperature: ×0.1 °C (R)
   read_lambda: |-
-    return uriel::i16x10(id(t_wym_zew).state);
+    return esp_for_hon_pcb::i16x10(id(t_wym_zew).state);
 - address: 23         # Defrost temperature: ×0.1 °C (outdoor unit defrost sensor) (R)
   read_lambda: |-
-    return uriel::i16x10(id(t_odszr).state);
+    return esp_for_hon_pcb::i16x10(id(t_odszr).state);
 - address: 24         # Outdoor unit air in: ×0.1 °C (R)
   read_lambda: |-
-    return uriel::i16x10(id(t_zew_wlot).state);
+    return esp_for_hon_pcb::i16x10(id(t_zew_wlot).state);
 - address: 25         # Outdoor unit air out: ×0.1 °C (R)
   read_lambda: |-
-    return uriel::i16x10(id(t_zew_wylot).state);
+    return esp_for_hon_pcb::i16x10(id(t_zew_wylot).state);
 - address: 26         # Expansion valve opening: valve steps (R)
   read_lambda: |-
-    return uriel::u16(id(zawor_exv).state);
+    return esp_for_hon_pcb::u16(id(zawor_exv).state);
 - address: 27         # Indoor fan running: 0/1 (R)
   read_lambda: |-
-    return uriel::bin(id(went_wew));
+    return esp_for_hon_pcb::bin(id(went_wew));
 - address: 28         # Outdoor fan running: 0/1 (R)
   read_lambda: |-
-    return uriel::bin(id(went_zew));
+    return esp_for_hon_pcb::bin(id(went_zew));
 - address: 29         # Four-way valve: 0/1 (cooling ↔ heating) (R)
   read_lambda: |-
-    return uriel::bin(id(zawor_4d));
+    return esp_for_hon_pcb::bin(id(zawor_4d));
 # --- Modbus RTU configuration (board v2.0 only; on v1.0: read 0xFFFF, write -> exception 03) ---
 - address: 30         # RTU address: 1–247, default 69 (v2.0 only) (R/W)
   read_lambda: |-
@@ -164,7 +164,7 @@
 # --- states and alarms ---
 - address: 32         # Electric heater: 0/1 (R)
   read_lambda: |-
-    return uriel::bin(id(grzalka));
+    return esp_for_hon_pcb::bin(id(grzalka));
 - address: 33         # Active alarms: number of active alarms (R)
   read_lambda: |-
     return (int) id(haier_ac).get_active_alarm_count();
@@ -174,28 +174,28 @@
 # --- airflow settings and cleaning ---
 - address: 40         # Vertical airflow: 0 auto (swing), 1 health up, 2 max up, 3 up, 4 center, 5 down, 6 max down, 7 health down (R/W)
   read_lambda: |-
-    return uriel::vertical_to_modbus(id(haier_ac).get_vertical_airflow());
+    return esp_for_hon_pcb::vertical_to_modbus(id(haier_ac).get_vertical_airflow());
   write_lambda: |-
     if (x > 7) return false;
     if (x == 0) {
       auto call = id(haier_ac).make_call();
-      call.set_swing_mode(uriel::add_swing(id(haier_ac).swing_mode, true));
+      call.set_swing_mode(esp_for_hon_pcb::add_swing(id(haier_ac).swing_mode, true));
       call.perform();
     } else {
-      id(haier_ac).set_vertical_airflow(uriel::VERTICAL_POS[x - 1]);
+      id(haier_ac).set_vertical_airflow(esp_for_hon_pcb::VERTICAL_POS[x - 1]);
     }
     return true;
 - address: 41         # Horizontal airflow: 0 auto (swing), 1 max left, 2 left, 3 center, 4 right, 5 max right (R/W)
   read_lambda: |-
-    return uriel::horizontal_to_modbus(id(haier_ac).get_horizontal_airflow());
+    return esp_for_hon_pcb::horizontal_to_modbus(id(haier_ac).get_horizontal_airflow());
   write_lambda: |-
     if (x > 5) return false;
     if (x == 0) {
       auto call = id(haier_ac).make_call();
-      call.set_swing_mode(uriel::add_swing(id(haier_ac).swing_mode, false));
+      call.set_swing_mode(esp_for_hon_pcb::add_swing(id(haier_ac).swing_mode, false));
       call.perform();
     } else {
-      id(haier_ac).set_horizontal_airflow(uriel::HORIZONTAL_POS[x - 1]);
+      id(haier_ac).set_horizontal_airflow(esp_for_hon_pcb::HORIZONTAL_POS[x - 1]);
     }
     return true;
 - address: 42         # Cleaning: read: 0 none, 1 self cleaning, 2 sterilization; write: 1 = start self cleaning, 2 = start sterilization 56 °C (R/W)

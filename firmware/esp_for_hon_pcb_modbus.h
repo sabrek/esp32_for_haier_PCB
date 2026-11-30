@@ -1,12 +1,12 @@
 #pragma once
-// Uriel: conversions for the Modbus register map (shared by Modbus TCP and — in v2.0 — RTU).
+// ESP_for_hOn_PCB: conversions for the Modbus register map (shared by Modbus TCP and — in v2.0 — RTU).
 #include <cmath>
 #include <cstdint>
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/haier/hon_climate.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 
-namespace uriel {
+namespace esp_for_hon_pcb {
 // int16 ×10 (e.g. °C with one decimal); no value = 0x8000
 inline int32_t i16x10(float v) { return std::isnan(v) ? -32768 : static_cast<int32_t>(std::lround(v * 10.0f)); }
 // uint16 ×scale; no value = 0xFFFF
@@ -82,4 +82,4 @@ inline esphome::climate::ClimateSwingMode add_swing(esphome::climate::ClimateSwi
 inline int32_t bin(esphome::binary_sensor::BinarySensor *b) {
   return b->has_state() ? (b->state ? 1 : 0) : 0xFFFF;
 }
-}  // namespace uriel
+}  // namespace esp_for_hon_pcb

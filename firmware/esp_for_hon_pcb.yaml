@@ -1,32 +1,32 @@
-# Uriel v1.0 — "esp for haier replacement": ESP32-C3 replacement for the Wi-Fi module of Haier hOn air conditioners.
-# Modbus TCP + HTTP (web UI / REST). Board v2.0 (with RS485 / Modbus RTU): uriel-v2.yaml.
+# ESP_for_hOn_PCB v1.0 — "esp for haier replacement": ESP32-C3 replacement for the Wi-Fi module of Haier hOn air conditioners.
+# Modbus TCP + HTTP (web UI / REST). Board v2.0 (with RS485 / Modbus RTU): esp_for_hon_pcb-v2.yaml.
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Jacek 'Sabr' Karolak
 #
 # One file for all units — pass the name when building, e.g.
-#   esphome -s name ac-living-room -s friendly "AC living room" run uriel.yaml
+#   esphome -s name ac-living-room -s friendly "AC living room" run esp_for_hon_pcb.yaml
 # Passwords and keys: secrets.yaml next to this file (see secrets.yaml.example; keep it out of git).
 #
 # The air-conditioner protocol is handled by ESPHome's `haier` component and the HaierProtocol library,
 # both by Pavlo Dudnytskyi (https://github.com/paveldn/HaierProtocol).
 
 substitutions:
-  name: uriel
+  name: esp-for-hon-pcb
   friendly: Air conditioner
   # Modbus TCP clients allowed to connect (e.g. your PLC / home automation controller). Change to your network!
   modbus_client_1: 192.168.1.10/32
   modbus_client_2: 192.168.1.11/32
-  rs485: "false"            # v1.0 has no RS485 — registers 30/31 are inactive (uriel-v2.yaml sets "true")
+  rs485: "false"            # v1.0 has no RS485 — registers 30/31 are inactive (esp_for_hon_pcb-v2.yaml sets "true")
   rs485_address: "69"       # default Modbus RTU address (v2.0), until register 30 is written
 
 esphome:
   name: ${name}
   friendly_name: ${friendly}
   project:
-    name: sabr.uriel
+    name: sabr.ESP_for_hOn_PCB
     version: "1.0"
   includes:
-    - uriel_modbus.h
+    - esp_for_hon_pcb_modbus.h
 
 # Modbus TCP server (own component, components/modbus_tcp).
 external_components:
@@ -258,7 +258,7 @@ text_sensor:
     name: Status
     update_interval: 20s
     lambda: |-
-      std::string s = "uriel;";
+      std::string s = "esp_for_hon_pcb;";
       char b[24];
       auto add = [&](const char *k, float v, int dec) {
         if (std::isnan(v)) return;
@@ -283,13 +283,13 @@ text_sensor:
       add("comp_run", bs(id(spr_on)), 0);
       add("defrost_run", bs(id(odszr)), 0);
       add("rssi", id(wifi_rssi).state, 0);
-      add("preset", (float) uriel::preset_to_modbus(c.preset), 0);
+      add("preset", (float) esp_for_hon_pcb::preset_to_modbus(c.preset), 0);
       add("quiet", c.get_quiet_mode_state() ? 1 : 0, 0);
       add("display", c.get_display_state() ? 1 : 0, 0);
       add("beeper", c.get_beeper_state() ? 1 : 0, 0);
       add("health", c.get_health_mode() ? 1 : 0, 0);
-      add("vane_v", code(uriel::vertical_to_modbus(c.get_vertical_airflow())), 0);
-      add("vane_h", code(uriel::horizontal_to_modbus(c.get_horizontal_airflow())), 0);
+      add("vane_v", code(esp_for_hon_pcb::vertical_to_modbus(c.get_vertical_airflow())), 0);
+      add("vane_h", code(esp_for_hon_pcb::horizontal_to_modbus(c.get_horizontal_airflow())), 0);
       add("clean", (float) (int) c.get_cleaning_status(), 0);
       add("t_coil_out", id(t_wym_zew).state, 1);
       add("t_defrost", id(t_odszr).state, 1);
@@ -314,4 +314,4 @@ modbus_tcp:
   allowed_ips:
     - ${modbus_client_1}
     - ${modbus_client_2}
-  registers: !include uriel-registers.yaml
+  registers: !include esp_for_hon_pcb-registers.yaml

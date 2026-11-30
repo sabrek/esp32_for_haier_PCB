@@ -1,4 +1,4 @@
-# Uriel — esp for haier replacement
+# ESP_for_hOn_PCB — esp for haier replacement
 
 Open-hardware **ESP32-C3 board that replaces the Wi-Fi module of Haier air conditioners using the hOn app**, running
 [ESPHome](https://esphome.io). Local control without the Haier cloud: web UI / REST, **Modbus TCP** over Wi-Fi and —
@@ -6,11 +6,11 @@ on board v2.0 — **Modbus RTU over RS485**. Ready-made templates for Loxone.
 
 The air-conditioner protocol is handled by ESPHome's `haier` component and the
 [HaierProtocol](https://github.com/paveldn/HaierProtocol) library, both written by **Pavlo Dudnytskyi
-([@paveldn](https://github.com/paveldn))** — thank you! Uriel adds the hardware and the Modbus interface.
+([@paveldn](https://github.com/paveldn))** — thank you! ESP_for_hOn_PCB adds the hardware and the Modbus interface.
 
 | Top (v2.0) | Bottom (v2.0) |
 |---|---|
-| ![top](hardware/uriel-v2.0/uriel-v2.0-top.png) | ![bottom](hardware/uriel-v2.0/uriel-v2.0-bottom.png) |
+| ![top](hardware/ESP_for_hOn_PCB-v2.0/ESP_for_hOn_PCB-v2.0-top.png) | ![bottom](hardware/ESP_for_hOn_PCB-v2.0/ESP_for_hOn_PCB-v2.0-bottom.png) |
 
 > **Status (November 2026):** v1.0 boards are manufactured but **not yet tested on a real air conditioner**;
 > v2.0 is designed (ERC/DRC clean, JLCPCB assembly preview checked) but not manufactured yet. The firmware compiles
@@ -18,13 +18,13 @@ The air-conditioner protocol is handled by ESPHome's `haier` component and the
 
 ## Boards
 
-| | **Uriel v1.0** | **Uriel v2.0** |
+| | **ESP_for_hOn_PCB v1.0** | **ESP_for_hOn_PCB v2.0** |
 |---|---|---|
 | Size | 30 × 48 mm, 2 layers, all parts on top | 30 × 60 mm, 2 layers, all parts on top |
 | Interfaces | Wi-Fi: web UI/REST, Modbus TCP, ESPHome API | v1.0 + **RS485 / Modbus RTU** (SP3485, SM712 TVS, screw terminal J3) |
 | 3.3 V regulator | AP2112K (SOT-23-5) | AP7361C (SOT-223, cooler) |
-| Files | [`hardware/uriel-v1.0/`](hardware/uriel-v1.0/) | [`hardware/uriel-v2.0/`](hardware/uriel-v2.0/) |
-| Firmware | [`firmware/uriel.yaml`](firmware/uriel.yaml) | [`firmware/uriel-v2.yaml`](firmware/uriel-v2.yaml) |
+| Files | [`hardware/ESP_for_hOn_PCB-v1.0/`](hardware/ESP_for_hOn_PCB-v1.0/) | [`hardware/ESP_for_hOn_PCB-v2.0/`](hardware/ESP_for_hOn_PCB-v2.0/) |
+| Firmware | [`firmware/esp_for_hon_pcb.yaml`](firmware/esp_for_hon_pcb.yaml) | [`firmware/esp_for_hon_pcb-v2.yaml`](firmware/esp_for_hon_pcb-v2.yaml) |
 
 Common to both:
 - **ESP32-C3-WROOM-02-N4** module, antenna at the board edge with no copper underneath.
@@ -60,18 +60,18 @@ All jumpers are open by default (a node in the middle of the bus). Modbus TCP wo
 
 ```
 firmware/
-  uriel.yaml              v1.0 (also the base of v2.0)
-  uriel-v2.yaml           v2.0 = uriel.yaml + Modbus RTU
-  uriel-registers.yaml    register map shared by Modbus TCP and RTU
-  uriel_modbus.h          conversions (presets, louvre positions, no-value codes)
+  esp_for_hon_pcb.yaml              v1.0 (also the base of v2.0)
+  esp_for_hon_pcb-v2.yaml           v2.0 = esp_for_hon_pcb.yaml + Modbus RTU
+  esp_for_hon_pcb-registers.yaml    register map shared by Modbus TCP and RTU
+  esp_for_hon_pcb_modbus.h          conversions (presets, louvre positions, no-value codes)
   components/modbus_tcp/  Modbus TCP server component for ESPHome (+ tests)
   secrets.yaml.example
 ```
 
 1. Copy `secrets.yaml.example` to `secrets.yaml` and fill it in.
-2. In `uriel.yaml` set `modbus_client_1/2` to the IP addresses allowed to use Modbus TCP.
-3. First flash over USB-C: `esphome -s name ac-living-room -s friendly "AC living room" run uriel-v2.yaml`
-   (or `uriel.yaml` for v1.0). Later updates over Wi-Fi.
+2. In `esp_for_hon_pcb.yaml` set `modbus_client_1/2` to the IP addresses allowed to use Modbus TCP.
+3. First flash over USB-C: `esphome -s name ac-living-room -s friendly "AC living room" run esp_for_hon_pcb-v2.yaml`
+   (or `esp_for_hon_pcb.yaml` for v1.0). Later updates over Wi-Fi.
 4. Open `http://<board address>/` (user `admin`, `web_password`). If "Communication OK" stays 0, swap `tx_pin`/`rx_pin`.
 
 Exposed hOn functions: on/off, mode, target temperature, fan speed, swing, preset (Turbo / Sleep / Away), quiet mode,

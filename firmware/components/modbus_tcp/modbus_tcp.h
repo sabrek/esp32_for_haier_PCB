@@ -1,5 +1,5 @@
 #pragma once
-// Modbus TCP server (Uriel project). Holding register map from YAML lambdas; functions 03/04/06/16.
+// Modbus TCP server (ESP_for_hOn_PCB project). Holding register map from YAML lambdas; functions 03/04/06/16.
 #include "esphome/core/component.h"
 #include "esphome/components/socket/tcp_client_link.h"
 #include "esphome/components/socket/tcp_listener.h"

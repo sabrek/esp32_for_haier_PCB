@@ -6993,10 +6993,10 @@
 		(layer "Edge.Cuts")
 		(uuid "fe06b388-3d93-45cc-b635-811332cfd798")
 	)
-	(gr_text "Uriel v1.0  2026-11-24"
+	(gr_text "ESP_for_hOn_PCB v1.0  2026-11-24"
 		(at 115 145.5 0)
 		(layer "B.SilkS")
-		(uuid "27a9ffd4-198a-4f6a-9f19-d0d8377f31e6")
+		(uuid "e5af8f50-7fa9-445a-ba1d-7876d43c4229")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -7008,7 +7008,7 @@
 	(gr_text "esp for haier replacement"
 		(at 115 146.8 0)
 		(layer "B.SilkS")
-		(uuid "d9ff52f6-cd97-428c-81e1-ff08be08fb23")
+		(uuid "d3d01a60-36ee-4a53-831f-89f9a6c1a36e")
 		(effects
 			(font
 				(size 0.8 0.8)

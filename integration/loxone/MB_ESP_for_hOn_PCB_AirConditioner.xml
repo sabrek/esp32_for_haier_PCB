@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Modbus HintText="" Title="Air conditioner (Uriel)" Comment="Uriel / ESPHome modbus_tcp: Modbus TCP 502, unit ID 1, holding registers (cmd 3 read, cmd 6 write), address = register number from 0" Baudrate="0" Stopbits="0" Parity="0" Channel="1" Usage="0" DevInfo="" Manu="Uriel" ProductCode="Uriel" ProductVersion="1.1">
+<Modbus HintText="" Title="Air conditioner (ESP_for_hOn_PCB)" Comment="ESP_for_hOn_PCB / ESPHome modbus_tcp: Modbus TCP 502, unit ID 1, holding registers (cmd 3 read, cmd 6 write), address = register number from 0" Baudrate="0" Stopbits="0" Parity="0" Channel="1" Usage="0" DevInfo="" Manu="ESP_for_hOn_PCB" ProductCode="ESP_for_hOn_PCB" ProductVersion="1.1">
 	<Info templateType="7" minVersion="17031110"/>
 	<!-- ===== Read ===== -->
 	<ModbusCmd Title="AC - On/off" Comment="0 off, 1 on (on = last used mode)" ModbusAddress="0" ModbusCmd="3" ModbusDataType="0" ModbusPollingCycle="20" Unit="&lt;v&gt;" Analog="true" Sensor="true" SourceValLow="0" SourceValHigh="1" DestValLow="0" DestValHigh="1" RepeatRate="0" ST="0" HintText=""/>

@@ -1,4 +1,4 @@
-"""Modbus TCP server for ESPHome (Uriel project). Holding registers are defined in YAML with lambdas.
+"""Modbus TCP server for ESPHome (ESP_for_hOn_PCB project). Holding registers are defined in YAML with lambdas.
 
 Functions: 03 and 04 (read, shared map), 06 (write single), 16 (write multiple). One client at a time
 (like tcp_uart), list of allowed IP addresses, disconnect after inactivity.

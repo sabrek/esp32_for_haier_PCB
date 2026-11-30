@@ -1,13 +1,13 @@
-# Uriel — Modbus registers
+# ESP_for_hOn_PCB — Modbus registers
 
 The same register map is served over **Modbus TCP** (Wi-Fi, v1.0 and v2.0) and **Modbus RTU** (RS485, v2.0 only).
-Source of truth: [`firmware/uriel-registers.yaml`](../firmware/uriel-registers.yaml) (read/write lambdas).
+Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for_hon_pcb-registers.yaml) (read/write lambdas).
 
 ## Common rules
 
 | | |
 |---|---|
-| Modbus TCP | port **502**, unit ID **1** (also answers 0 and 255); only clients listed in `allowed_ips` (substitutions `modbus_client_1/2` in `uriel.yaml`); one client at a time, disconnected after 60 s idle |
+| Modbus TCP | port **502**, unit ID **1** (also answers 0 and 255); only clients listed in `allowed_ips` (substitutions `modbus_client_1/2` in `esp_for_hon_pcb.yaml`); one client at a time, disconnected after 60 s idle |
 | Modbus RTU (v2.0) | connector J3 (A, B, GND), default address **69**, **9600 8N1**; address and baud rate in registers 30/31 or in the web UI |
 | Registers | holding, 16 bit; read with **03** (or 04), write with **06** (or 16) |
 | Addressing | address = register number counted from 0 (no −40001 offset) |
@@ -77,7 +77,7 @@ writing 0 turns it off. Use register 1 to choose the mode.
 models). Works only when the unit is on; some presets are accepted only in some modes.
 
 **6–9 Quiet mode, Display, Beeper, Health** — 0/1. Display = digits/LEDs on the indoor unit. Beeper = beep on each
-command (worth turning off for automation at night; remembered by Uriel). Health = ionizer, only on some models.
+command (worth turning off for automation at night; remembered by ESP_for_hOn_PCB). Health = ionizer, only on some models.
 
 **10–12 Temperatures** — room (indoor unit sensor), outdoor (outdoor unit air sensor), indoor coil (a few °C when
 cooling, 30–50 °C when heating).
@@ -98,7 +98,7 @@ electronic expansion valve opening (steps, relative), indoor/outdoor fan running
 which direction depends on the model).
 
 **30 RTU address** (v2.0) — 1–247, default 69. Applied within 1 s; the response to the write itself still comes
-from the old address. Every Uriel on one bus needs a different address. On v1.0: read 0xFFFF, write → exception 03.
+from the old address. Every ESP_for_hOn_PCB on one bus needs a different address. On v1.0: read 0xFFFF, write → exception 03.
 
 **31 RTU baud rate** (v2.0) — 0 = 9600, 1 = 19200, 2 = 38400, always 8N1. **Applied after restart** (Restart
 button in the web UI or power cycle). Registers 30/31 are also editable in the web UI ("RTU address", "RTU baud rate").
@@ -121,7 +121,7 @@ swing without touching horizontal swing. 0xFFFF = position not reported yet.
 coil; sterilization heats it to ~56 °C. Reads back 0 when the cycle ends. Writing 0 is rejected (exception 03) —
 to stop a cycle turn the unit off (register 0 = 0).
 
-## Loxone (template `integration/loxone/MB_Uriel_AirConditioner.xml`)
+## Loxone (template `integration/loxone/MB_ESP_for_hOn_PCB_AirConditioner.xml`)
 
 Read with command 3; data type "16-bit signed" for S16 registers (10–12, 20, 22–25, 34), unsigned for the rest;
 registers marked ×0.1 are divided by 10 in the template. Write with command 6 (registers 0–9 and 40–42; target

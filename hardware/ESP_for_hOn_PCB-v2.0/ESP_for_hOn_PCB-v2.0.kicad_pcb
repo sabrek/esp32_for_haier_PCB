@@ -9552,7 +9552,7 @@
 		(layer "Edge.Cuts")
 		(uuid "2d5f9703-e3ba-4559-afad-c6609ce48d96")
 	)
-	(gr_text "Uriel v2.0  2026-11-24"
+	(gr_text "ESP_for_hOn_PCB v2.0  2026-11-24"
 		(at 115 157.5 0)
 		(layer "B.SilkS")
 		(uuid "c928be49-c299-48ed-8135-e91ab758c57a")
