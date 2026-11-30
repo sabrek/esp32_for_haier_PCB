@@ -12,7 +12,7 @@ The air-conditioner protocol is handled by ESPHome's `haier` component and the
 |---|---|
 | ![top](hardware/ESP_for_hOn_PCB-v2.0/ESP_for_hOn_PCB-v2.0-top.png) | ![bottom](hardware/ESP_for_hOn_PCB-v2.0/ESP_for_hOn_PCB-v2.0-bottom.png) |
 
-## ⚠️ Safety: mains isolation is NOT verified
+## Safety: mains isolation is NOT verified
 
 **Nobody has verified that the air conditioner's 5 V supply is isolated from mains, and these boards provide no
 isolation.** The air conditioner (J1), USB-C and RS485 (J3, v2.0) share **one common ground**. Diodes D1/D2 only
@@ -92,7 +92,7 @@ Exposed hOn functions: on/off, mode, target temperature, fan speed, swing, prese
 display, beeper, Health, vertical and horizontal louvre position, self cleaning and 56 °C sterilization, outdoor-unit
 diagnostics (temperatures, expansion valve, fans, four-way valve, heater), alarms. Not every model supports everything.
 
-> **⚠️ Some readings are wrong or misleading on some units** (for example room temperature while heating, compressor current
+> **Some readings are wrong or misleading on some units** (for example room temperature while heating, compressor current
 > and action). Read [Known unreliable readings](docs/registers.md#known-unreliable-readings) before using them in automation.
 
 ### Unsolicited commands
