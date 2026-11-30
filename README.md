@@ -16,6 +16,19 @@ The air-conditioner protocol is handled by ESPHome's `haier` component and the
 > v2.0 is designed (ERC/DRC clean, JLCPCB assembly preview checked) but not manufactured yet. The firmware compiles
 > for both; the Modbus TCP server was tested on a Linux build of ESPHome. Use at your own risk and report results.
 
+## ⚠️ Safety: mains isolation is NOT verified
+
+**Nobody has verified that the air conditioner's 5 V supply is isolated from mains, and these boards provide no
+isolation.** The air conditioner (J1), USB-C and RS485 (J3, v2.0) share **one common ground**. Diodes D1/D2 only
+separate the +5 V supplies; they do **not** isolate anything. Until a qualified person confirms mains isolation for
+your exact model, treat a board connected to the air conditioner as **live**:
+
+- **Never connect USB or RS485 to a board that is connected to the air conditioner**, and never touch it while powered.
+  Otherwise there is a risk of electric shock, fire and damage to your computer or to everything on the bus.
+- Disconnect mains power (circuit breaker, not the remote) before plugging or unplugging J1. Use an insulating enclosure.
+- Flash over USB-C **on the bench, disconnected from the air conditioner**. After installation use Wi-Fi for updates and logs.
+- If isolation cannot be confirmed, RS485 needs an external isolator rated for mains isolation. Modbus TCP needs no extra wires.
+
 ## Boards
 
 | | **ESP_for_hOn_PCB v1.0** | **ESP_for_hOn_PCB v2.0** |
@@ -38,7 +51,8 @@ Common to both:
   | 4 | white | module TX (data to the air conditioner) |
 
 - The air conditioner's UART is **5 V, 9600 baud** → two BSS138 bidirectional level shifters to GPIO6 (TX) / GPIO7 (RX).
-- Power from the air conditioner (500 mA PTC fuse) **or** USB-C; Schottky diodes allow both at once.
+- Power from the air conditioner (500 mA PTC fuse) **or** USB-C; Schottky diodes separate only +5 V.
+  **The ground is common: never connect USB-C while the board is connected to the air conditioner** (see Safety).
 - **USB-C** (native USB of the ESP32-C3) for the first flash and logs; later updates over Wi-Fi. BOOT button, status LED (GPIO3).
 
 Each board folder contains KiCad 9 sources, schematic PDF, previews and **`production/`** files for JLCPCB
@@ -55,6 +69,7 @@ Each board folder contains KiCad 9 sources, schematic PDF, previews and **`produ
 | **J3 — order separately** | screw terminal 3.5 mm, 3 pins (A, B, GND), e.g. KF350-3.5-3P — **not assembled by JLCPCB** (DNP), solder it yourself |
 
 All jumpers are open by default (a node in the middle of the bus). Modbus TCP works without J3 and without jumpers.
+**RS485 is not isolated** — read the Safety section before connecting J3.
 
 ## Firmware
 
@@ -70,13 +85,43 @@ firmware/
 
 1. Copy `secrets.yaml.example` to `secrets.yaml` and fill it in.
 2. In `esp_for_hon_pcb.yaml` set `modbus_client_1/2` to the IP addresses allowed to use Modbus TCP.
-3. First flash over USB-C: `esphome -s name ac-living-room -s friendly "AC living room" run esp_for_hon_pcb-v2.yaml`
+3. First flash over USB-C, **with the board disconnected from the air conditioner**: `esphome -s name ac-living-room -s friendly "AC living room" run esp_for_hon_pcb-v2.yaml`
    (or `esp_for_hon_pcb.yaml` for v1.0). Later updates over Wi-Fi.
-4. Open `http://<board address>/` (user `admin`, `web_password`). If "Communication OK" stays 0, swap `tx_pin`/`rx_pin`.
+4. Open `http://<board address>/` (user `admin`, `web_password`).
+   Without the air conditioner "Communication OK" is 0 (use the simulator to test).
+5. Unplug USB, disconnect mains power, connect J1, close the enclosure and restore power. If "Communication OK" stays 0,
+   disconnect mains and check the cable and pinout; if they are correct, swap `tx_pin`/`rx_pin` and update over Wi-Fi.
 
 Exposed hOn functions: on/off, mode, target temperature, fan speed, swing, preset (Turbo / Sleep / Away), quiet mode,
 display, beeper, Health, vertical and horizontal louvre position, self cleaning and 56 °C sterilization, outdoor-unit
 diagnostics (temperatures, expansion valve, fans, four-way valve, heater), alarms. Not every model supports everything.
+
+### Unsolicited commands
+
+From the ESPHome 2026.11.0 `haier` source code, **not tested on a real unit**. The board can send commands without
+being asked to:
+
+- **Settings packet:** when it sees the unit go from off to on (including after a board restart or protocol reset) and
+  the display state differs from the remembered one, it sends a settings packet. The packet is based on the last status,
+  with display, Health and quiet mode taken from the board's memory, so it can overwrite a change made another way.
+- **Power off after cleaning:** when self cleaning or sterilization ends, it turns the air conditioner **off**, no matter
+  who started the cleaning.
+
+For a first read-only test add `control_method: MONITOR_ONLY` under `climate:` (below `protocol: hOn`). It blocks settings
+packets and starting a cleaning cycle, but **not the power-off after cleaning**, so do not start cleaning by any means.
+Modbus writes may still be acknowledged without being executed: do not send writes in this mode. With a second controller
+on the same unit, not sending writes does not guarantee that the board stays silent.
+
+### Loss of communication
+
+- Register 21 ("Communication OK", `ok` over HTTP) becomes 0 about **60 s** after the last valid status. Until then
+  readings may be stale.
+- **After that, registers 0 and 1 read 0 ("off") even if the air conditioner is running.** When register 21 = 0, ignore
+  all air-conditioner data and do not act on it.
+- If the board itself does not respond (power, Wi-Fi), register 21 cannot change: detect missing responses separately.
+- `api: reboot_timeout: 0s` disables the default reboot after 15 minutes without an API client (Modbus and HTTP clients
+  do not count). **Earlier versions of this firmware lack this setting: please update.** The separate Wi-Fi timeout
+  remains: the board reboots after 15 minutes without a Wi-Fi connection.
 
 ### Modbus
 

@@ -65,6 +65,7 @@ logger:
   level: INFO
 
 api:
+  reboot_timeout: 0s       # default 15 min: without an API client (Modbus/HTTP do not count) the board would reboot
   encryption:
     key: !secret api_key
 
@@ -105,6 +106,7 @@ climate:
   - platform: haier
     id: haier_ac
     protocol: hOn
+    # For a first read-only test add "control_method: MONITOR_ONLY" here (limits: ../README.md, "Unsolicited commands")
     name: AC
     uart_id: ac_port
     # Away = keep ~10 °C when heating; not every model has it (ESPHome default is only BOOST and SLEEP)

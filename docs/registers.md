@@ -8,7 +8,7 @@ Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for
 | | |
 |---|---|
 | Modbus TCP | port **502**, unit ID **1** (also answers 0 and 255); only clients listed in `allowed_ips` (substitutions `modbus_client_1/2` in `esp_for_hon_pcb.yaml`); one client at a time, disconnected after 60 s idle |
-| Modbus RTU (v2.0) | connector J3 (A, B, GND), default address **69**, **9600 8N1**; address and baud rate in registers 30/31 or in the web UI |
+| Modbus RTU (v2.0) | connector J3 (A, B, GND), **not isolated — see Safety in the [README](../README.md)**, default address **69**, **9600 8N1**; address and baud rate in registers 30/31 or in the web UI |
 | Registers | holding, 16 bit; read with **03** (or 04), write with **06** (or 16) |
 | Addressing | address = register number counted from 0 (no −40001 offset) |
 | Types | **U16** 0…65535, **S16** −32768…32767 |
@@ -63,7 +63,7 @@ Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for
 ## Details
 
 **0 On/off** — writing 1 turns the unit on in the **last used mode** (remembered across restarts, default cool);
-writing 0 turns it off. Use register 1 to choose the mode.
+writing 0 turns it off. Use register 1 to choose the mode. Registers 0 and 1 are valid **only while register 21 = 1**.
 
 **1 Mode** — writing a mode other than 0 also turns the unit on. "Auto" is the air conditioner's own heat/cool mode.
 
@@ -91,7 +91,10 @@ unit (estimates, not a meter). Humidity and power only on some models. Defrost =
 **20 Wi-Fi signal** — dBm; above −67 good, below −80 poor.
 
 **21 Communication OK** — **check this first.** 0 = no data from the air conditioner (cable, swapped RX/TX,
-unit without power); all other readings are then "no value".
+unit without power). It becomes 0 about 60 s after the last valid status; until then readings may be stale.
+**When it is 0, ignore all air-conditioner data:** registers 0 and 1 then read 0 ("off") **even if the unit is running**,
+temperatures 2 and 10 read "no value", and some states may be stale. If the board itself does not respond, this register
+cannot change: detect missing responses separately.
 
 **22–29 Outdoor unit diagnostics** — outdoor coil, defrost sensor, air in/out of the outdoor unit (×0.1 °C),
 electronic expansion valve opening (steps, relative), indoor/outdoor fan running, four-way valve (which value means
@@ -119,7 +122,8 @@ swing without touching horizontal swing. 0xFFFF = position not reported yet.
 
 **42 Cleaning** — a command, not a setting: send it **once** (pulse). Self cleaning freezes and thaws the indoor
 coil; sterilization heats it to ~56 °C. Reads back 0 when the cycle ends. Writing 0 is rejected (exception 03) —
-to stop a cycle turn the unit off (register 0 = 0).
+to stop a cycle turn the unit off (register 0 = 0). **When cleaning ends, the board turns the air conditioner off**, no
+matter who started it, even with `MONITOR_ONLY` (from the ESPHome 2026.11.0 source).
 
 ## Loxone (template `integration/loxone/MB_ESP_for_hOn_PCB_AirConditioner.xml`)
 

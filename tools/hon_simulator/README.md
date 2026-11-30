@@ -20,7 +20,9 @@ You need a USB-UART adapter **with 5 V logic** (e.g. FT232RL or CH340G set to 5 
 | 3 (module RX) | green | **TX** | data "from the air conditioner" to the ESP32 |
 | 4 (module TX) | white | **RX** | data from the ESP32 "to the air conditioner" |
 
-USB-C may be connected at the same time (logs) — diodes D1/D2 separate the supplies. Before starting: J1 pins 3
+**Bench use only, with the board disconnected from the air conditioner.** Only then may USB-C be connected at the same
+time (logs); diodes D1/D2 separate only +5 V, the ground is common. Unplug USB-C and the adapter before installation.
+Before starting: J1 pins 3
 and 4 should idle at ~5 V, ESP32 GPIO6/GPIO7 at ~3.3 V.
 
 Then flash ESP_for_hOn_PCB (`esphome run esp_for_hon_pcb.yaml` over USB-C), start the simulator and watch the ESPHome log:

@@ -17,7 +17,9 @@ The direction is always Loxone → ESP_for_hOn_PCB, so only Loxone needs to reac
 1. In `firmware/esp_for_hon_pcb.yaml` set `modbus_client_1` to the Miniserver's IP (e.g. `192.168.1.10/32`).
 2. Loxone Config → Network periphery → Modbus server → import `MB_ESP_for_hOn_PCB_AirConditioner.xml`; set the ESP_for_hOn_PCB's IP,
    port 502, one server per air conditioner.
-3. Check "Communication OK" (register 21) first.
+3. Check "Communication OK" (register 21) first. **When it is 0, ignore all other values:** registers 0 and 1 then read
+   "off" even if the unit is running. Also monitor missing Modbus responses: if the board is offline, values may be stale.
+4. Start with reads only and see "Unsolicited commands" in the [README](../../README.md) before enabling writes.
 
 ## HTTP
 
@@ -28,6 +30,7 @@ The direction is always Loxone → ESP_for_hOn_PCB, so only Loxone needs to reac
 esp_for_hon_pcb;onoff=1;mode=2;t_set=24.0;t_room=26.5;fan=2;action=2;t_outdoor=31.0;...;alarms=0;alarm=-1;ok=1
 ```
 
+**With `ok=0` ignore all other fields** (`onoff=0` and `mode=0` do not mean that the unit is off).
 Fields without a value are skipped (Loxone keeps the last value). No field name with `=` is contained in another
 one, so Loxone's substring matching (`field=\v`) is safe.
 
@@ -52,7 +55,8 @@ curl -u admin:… -X POST 'http://<board-ip>/climate/AC/set?mode=cool&target_tem
 
 ## Modbus RTU (board v2.0)
 
-Connect J3 (A, B, GND) to the bus; Loxone reads it through a Modbus Extension or an RS485 ↔ TCP gateway with the
+**RS485 is not isolated and mains isolation is not verified: read the Safety section of the [README](../../README.md)
+first.** Only when it is safe, connect J3 (A, B, GND) to the bus; Loxone reads it through a Modbus Extension or an RS485 ↔ TCP gateway with the
 same template (RTU address default 69, 9600 8N1). Solder jumpers: **JP1** = 120 Ω termination (only if the board is
 at an end of the bus), **JP2 + JP3** = fail-safe bias (both together, at exactly one place on the bus, only if
 nothing else biases it). All open by default.

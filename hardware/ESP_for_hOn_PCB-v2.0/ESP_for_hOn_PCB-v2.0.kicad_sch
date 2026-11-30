@@ -8791,7 +8791,7 @@
 		)
 		(uuid "fb9ec146-244d-5eee-9c03-095534ff33c9")
 	)
-	(text "D1/D2: diode OR of the supplies — USB-C and the AC can be connected at the same time. First flash: USB-C, then OTA."
+	(text "D1/D2: diode OR of +5 V, COMMON ground (no isolation). USB-C only when disconnected from the AC. Flash: USB-C on the bench, then OTA."
 		(exclude_from_sim no)
 		(at 30.48 38.1 0)
 		(effects
