@@ -12,10 +12,6 @@ The air-conditioner protocol is handled by ESPHome's `haier` component and the
 |---|---|
 | ![top](hardware/ESP_for_hOn_PCB-v2.0/ESP_for_hOn_PCB-v2.0-top.png) | ![bottom](hardware/ESP_for_hOn_PCB-v2.0/ESP_for_hOn_PCB-v2.0-bottom.png) |
 
-> **Status (November 2026):** v1.0 boards are manufactured but **not yet tested on a real air conditioner**;
-> v2.0 is designed (ERC/DRC clean, JLCPCB assembly preview checked) but not manufactured yet. The firmware compiles
-> for both; the Modbus TCP server was tested on a Linux build of ESPHome. Use at your own risk and report results.
-
 ## ⚠️ Safety: mains isolation is NOT verified
 
 **Nobody has verified that the air conditioner's 5 V supply is isolated from mains, and these boards provide no
