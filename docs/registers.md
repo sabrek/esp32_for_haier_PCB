@@ -17,6 +17,33 @@ Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for
 | Free addresses | 35–39 and 43+ — reading a block across them gives exception 02, so read registers one by one |
 | Model support | not every Haier model supports everything (Away, Health, some outdoor sensors) — then a write changes nothing and a read returns "no value" or a constant |
 
+## Known unreliable readings
+
+Some values decoded by ESPHome's `haier` component (2026.11.0) are **wrong or misleading** for air conditioners that
+identify as `U-AC` or `U-ACG` (protocol `E++2.18`). The notes below come from **heating at about −5 °C outdoors**; other
+models and modes may behave differently. Check each value on your unit before using it in automation.
+
+| Register | `U-AC` | `U-ACG` | Recommendation |
+|---|---|---|---|
+| **10** room temperature | drops by about 4–4.5 °C when heating starts and does not recover immediately after turning off | same | **do not control heating with it**; use a separate room sensor |
+| **11** outdoor temperature | plausible | plausible, but fluctuates right after start | approximate only |
+| **12** indoor coil | multi-split: also about 44 °C in units that are off | always −20 °C (raw zero) | does not show which indoor unit is heating |
+| **13** action | always 0 | always 0 | **do not use**: the component never sets it |
+| **14**, **18** compressor | multi-split: shared, also shown by units that are off | 14 always 0, 18 toggles | not a per-room value; do not use 14 on `U-ACG` |
+| **15** compressor current | always 51.1 A | about 1709.5 A | **do not use**: wrong even when the unit is off |
+| **16**, **17** humidity, power | always 0 | always 0 | do not use if always 0 |
+| **22–24** outdoor unit temperatures | multi-split: shared | always −64 °C (raw zero) | do not use on `U-ACG`; meaning on `U-AC` not confirmed |
+| **25** "air out" | up to 74 °C when heating | always −64 °C | **probably not air temperature** (perhaps hot refrigerant); do not calculate heat from it |
+| **26** expansion valve | always 0 | always 0 | do not use if always 0 |
+| **28** outdoor fan | no value (65535) | always 0 | do not use |
+| **29** four-way valve | no value (65535) | 0 → 1 after a few minutes of heating | not confirmed |
+| **33** active alarms | 65535 before the first connection to the unit | not checked | 65535 means no data, **not alarms** |
+
+**Raw zeros** can look like real temperatures: −64 °C (registers 22–25) and −20 °C (register 12).
+
+**Multi-split systems:** indoor units can report data of the **shared outdoor unit** even when they are off. Do not run one
+indoor unit in heating and another in cooling at the same time unless your system supports it.
+
 ## Map
 
 | Address | Name | Access | Type | Values |
@@ -31,14 +58,14 @@ Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for
 | 7 | Display | R/W | U16 | 0 off, 1 on |
 | 8 | Beeper | R/W | U16 | 0 silent, 1 beeps |
 | 9 | Health mode | R/W | U16 | 0/1 (ionizer, if the model has it) |
-| 10 | Room temperature | R | S16 | ×0.1 °C |
+| 10 | Room temperature | R | S16 | ×0.1 °C; do not use to control heating (see docs/registers.md) |
 | 11 | Outdoor temperature | R | S16 | ×0.1 °C |
-| 12 | Indoor coil temperature | R | S16 | ×0.1 °C |
-| 13 | Action | R | U16 | 0 off, 2 cooling, 3 heating, 4 idle, 5 drying, 6 fan, 7 defrosting |
-| 14 | Compressor frequency | R | U16 | Hz |
-| 15 | Compressor current | R | U16 | ×0.1 A |
-| 16 | Humidity | R | U16 | % (if the model reports it) |
-| 17 | Power | R | U16 | W (if the model reports it) |
+| 12 | Indoor coil temperature | R | S16 | ×0.1 °C; may be shared or a raw zero (-20 °C) |
+| 13 | Action | R | U16 | always 0, do not use (not set by the haier component) |
+| 14 | Compressor frequency | R | U16 | Hz; shared on multi-split, always 0 on U-ACG |
+| 15 | Compressor current | R | U16 | ×0.1 A; wrong on U-AC and U-ACG, do not use |
+| 16 | Humidity | R | U16 | % (if the model reports it; may always be 0) |
+| 17 | Power | R | U16 | W (if the model reports it; may always be 0) |
 | 18 | Compressor running | R | U16 | 0/1 |
 | 19 | Defrost | R | U16 | 0/1 |
 | 20 | Wi-Fi signal | R | S16 | dBm |
@@ -46,7 +73,7 @@ Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for
 | 22 | Outdoor coil temperature | R | S16 | ×0.1 °C |
 | 23 | Defrost temperature | R | S16 | ×0.1 °C (outdoor unit defrost sensor) |
 | 24 | Outdoor unit air in | R | S16 | ×0.1 °C |
-| 25 | Outdoor unit air out | R | S16 | ×0.1 °C |
+| 25 | Outdoor unit air out | R | S16 | ×0.1 °C; probably not air temperature |
 | 26 | Expansion valve opening | R | U16 | valve steps |
 | 27 | Indoor fan running | R | U16 | 0/1 |
 | 28 | Outdoor fan running | R | U16 | 0/1 |
@@ -54,7 +81,7 @@ Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for
 | 30 | RTU address | R/W | U16 | 1–247, default 69 (v2.0 only) |
 | 31 | RTU baud rate | R/W | U16 | 0 = 9600, 1 = 19200, 2 = 38400 (v2.0 only, after restart) |
 | 32 | Electric heater | R | U16 | 0/1 |
-| 33 | Active alarms | R | U16 | number of active alarms |
+| 33 | Active alarms | R | U16 | number of active alarms; 65535 = no data |
 | 34 | Alarm code | R | S16 | last active alarm code, -1 = none |
 | 40 | Vertical airflow | R/W | U16 | 0 auto (swing), 1 health up, 2 max up, 3 up, 4 center, 5 down, 6 max down, 7 health down |
 | 41 | Horizontal airflow | R/W | U16 | 0 auto (swing), 1 max left, 2 left, 3 center, 4 right, 5 max right |
@@ -79,13 +106,13 @@ models). Works only when the unit is on; some presets are accepted only in some 
 **6–9 Quiet mode, Display, Beeper, Health** — 0/1. Display = digits/LEDs on the indoor unit. Beeper = beep on each
 command (worth turning off for automation at night; remembered by ESP_for_hOn_PCB). Health = ionizer, only on some models.
 
-**10–12 Temperatures** — room (indoor unit sensor), outdoor (outdoor unit air sensor), indoor coil (a few °C when
-cooling, 30–50 °C when heating).
+**10–12 Temperatures** — room, outdoor and indoor coil, as reported by the unit. **Do not control heating with register 10,
+and do not use register 12 to tell which indoor unit is heating** (see "Known unreliable readings").
 
-**13 Action** — what the unit is **doing now** (mode = what it should do). E.g. mode heat + action idle = target reached.
+**13 Action** — **always 0, do not use**: the `haier` component (ESPHome 2026.11.0) never sets the climate action.
 
-**14–19 Compressor, humidity, power, defrost** — compressor frequency (0 = stopped) and current are reported by the
-unit (estimates, not a meter). Humidity and power only on some models. Defrost = 1 while the outdoor unit defrosts
+**14–19 Compressor, humidity, power, defrost** — as reported by the unit (not a meter). **Current is wrong on `U-AC` and
+`U-ACG`**; humidity and power may always be 0. On multi-split systems the compressor is shared. Defrost = 1 while the outdoor unit defrosts
 (winter, heating; the indoor unit stops blowing for a few minutes).
 
 **20 Wi-Fi signal** — dBm; above −67 good, below −80 poor.
@@ -96,7 +123,8 @@ unit without power). It becomes 0 about 60 s after the last valid status; until 
 temperatures 2 and 10 read "no value", and some states may be stale. If the board itself does not respond, this register
 cannot change: detect missing responses separately.
 
-**22–29 Outdoor unit diagnostics** — outdoor coil, defrost sensor, air in/out of the outdoor unit (×0.1 °C),
+**22–29 Outdoor unit diagnostics** — names come from the `haier` component and **may not match what the unit sends** (see
+"Known unreliable readings"): outdoor coil, defrost sensor, air in/out of the outdoor unit (×0.1 °C),
 electronic expansion valve opening (steps, relative), indoor/outdoor fan running, four-way valve (which value means
 which direction depends on the model).
 
@@ -108,7 +136,8 @@ button in the web UI or power cycle). Registers 30/31 are also editable in the w
 
 **32 Electric heater** — 0/1, only models with an auxiliary heater.
 
-**33 Active alarms** — number of errors reported by the unit right now; > 0 = problem.
+**33 Active alarms** — number of errors reported by the unit right now. **65535 = no data.** Treat it as an alarm only when
+register 21 = 1 **and** the value is greater than 0 **and** not 65535.
 
 **34 Alarm code** — code of the last reported active alarm (hOn numbering from 0), **−1 = none**. The text
 description is shown in the web UI ("Alarm") and in the ESPHome log. With several alarms it shows the last one;

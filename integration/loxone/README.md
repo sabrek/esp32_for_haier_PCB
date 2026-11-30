@@ -19,7 +19,10 @@ The direction is always Loxone → ESP_for_hOn_PCB, so only Loxone needs to reac
    port 502, one server per air conditioner.
 3. Check "Communication OK" (register 21) first. **When it is 0, ignore all other values:** registers 0 and 1 then read
    "off" even if the unit is running. Also monitor missing Modbus responses: if the board is offline, values may be stale.
-4. Start with reads only and see "Unsolicited commands" in the [README](../../README.md) before enabling writes.
+4. **Several readings are unreliable on some units** (registers 10, 12–17, 22–26, 28, 29 and others): read
+   [Known unreliable readings](../../docs/registers.md#known-unreliable-readings) first. Do not control heating with register 10.
+   For alarms (register 33) require register 21 = 1, a value greater than 0 and not 65535.
+5. Start with reads only and see "Unsolicited commands" in the [README](../../README.md) before enabling writes.
 
 ## HTTP
 
@@ -30,6 +33,7 @@ The direction is always Loxone → ESP_for_hOn_PCB, so only Loxone needs to reac
 esp_for_hon_pcb;onoff=1;mode=2;t_set=24.0;t_room=26.5;fan=2;action=2;t_outdoor=31.0;...;alarms=0;alarm=-1;ok=1
 ```
 
+**The same readings are unreliable over HTTP** (`t_room`, `t_coil_in`, `action`, `comp_a` and others; see above).
 **With `ok=0` ignore all other fields** (`onoff=0` and `mode=0` do not mean that the unit is off).
 Fields without a value are skipped (Loxone keeps the last value). No field name with `=` is contained in another
 one, so Loxone's substring matching (`field=\v`) is safe.

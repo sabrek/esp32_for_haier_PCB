@@ -85,28 +85,28 @@
     if (x > 1) return false;
     if (x) id(sw_health).turn_on(); else id(sw_health).turn_off();
     return true;
-- address: 10         # Room temperature: ×0.1 °C (R)
+- address: 10         # Room temperature: ×0.1 °C; do not use to control heating (see docs/registers.md) (R)
   read_lambda: |-
     return esp_for_hon_pcb::i16x10(id(haier_ac).current_temperature);
 - address: 11         # Outdoor temperature: ×0.1 °C (R)
   read_lambda: |-
     return esp_for_hon_pcb::i16x10(id(t_zewn).state);
-- address: 12         # Indoor coil temperature: ×0.1 °C (R)
+- address: 12         # Indoor coil temperature: ×0.1 °C; may be shared or a raw zero (-20 °C) (R)
   read_lambda: |-
     return esp_for_hon_pcb::i16x10(id(t_parownik).state);
-- address: 13         # Action: 0 off, 2 cooling, 3 heating, 4 idle, 5 drying, 6 fan, 7 defrosting (R)
+- address: 13         # Action: always 0, do not use (not set by the haier component) (R)
   read_lambda: |-
     return (int) id(haier_ac).action;
-- address: 14         # Compressor frequency: Hz (R)
+- address: 14         # Compressor frequency: Hz; shared on multi-split, always 0 on U-ACG (R)
   read_lambda: |-
     return esp_for_hon_pcb::u16(id(spr_hz).state);
-- address: 15         # Compressor current: ×0.1 A (R)
+- address: 15         # Compressor current: ×0.1 A; wrong on U-AC and U-ACG, do not use (R)
   read_lambda: |-
     return esp_for_hon_pcb::u16(id(spr_a).state, 10.0f);
-- address: 16         # Humidity: % (if the model reports it) (R)
+- address: 16         # Humidity: % (if the model reports it; may always be 0) (R)
   read_lambda: |-
     return esp_for_hon_pcb::u16(id(wilg).state);
-- address: 17         # Power: W (if the model reports it) (R)
+- address: 17         # Power: W (if the model reports it; may always be 0) (R)
   read_lambda: |-
     return esp_for_hon_pcb::u16(id(moc).state);
 - address: 18         # Compressor running: 0/1 (R)
@@ -131,7 +131,7 @@
 - address: 24         # Outdoor unit air in: ×0.1 °C (R)
   read_lambda: |-
     return esp_for_hon_pcb::i16x10(id(t_zew_wlot).state);
-- address: 25         # Outdoor unit air out: ×0.1 °C (R)
+- address: 25         # Outdoor unit air out: ×0.1 °C; probably not air temperature (R)
   read_lambda: |-
     return esp_for_hon_pcb::i16x10(id(t_zew_wylot).state);
 - address: 26         # Expansion valve opening: valve steps (R)
@@ -165,7 +165,7 @@
 - address: 32         # Electric heater: 0/1 (R)
   read_lambda: |-
     return esp_for_hon_pcb::bin(id(grzalka));
-- address: 33         # Active alarms: number of active alarms (R)
+- address: 33         # Active alarms: number of active alarms; 65535 = no data (R)
   read_lambda: |-
     return (int) id(haier_ac).get_active_alarm_count();
 - address: 34         # Alarm code: last active alarm code, -1 = none (R)

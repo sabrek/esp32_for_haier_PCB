@@ -92,6 +92,9 @@ Exposed hOn functions: on/off, mode, target temperature, fan speed, swing, prese
 display, beeper, Health, vertical and horizontal louvre position, self cleaning and 56 °C sterilization, outdoor-unit
 diagnostics (temperatures, expansion valve, fans, four-way valve, heater), alarms. Not every model supports everything.
 
+> **⚠️ Some readings are wrong or misleading on some units** (for example room temperature while heating, compressor current
+> and action). Read [Known unreliable readings](docs/registers.md#known-unreliable-readings) before using them in automation.
+
 ### Unsolicited commands
 
 From the ESPHome 2026.11.0 `haier` source code, **not tested on a real unit**. The board can send commands without
