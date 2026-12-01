@@ -124,9 +124,8 @@ on the same unit, not sending writes does not guarantee that the board stays sil
 
 ### Modbus
 
-- **TCP:** port 502, unit ID 1, functions 03/04/06/16, `allowed_ips`, one client at a time, closed after 60 s without traffic.
-  **Loxone:** apply the [required settings](integration/loxone/README.md#required-settings-modbus-tcp) (timeout 1000 ms, register 21
-  in use). With the old settings, "off" commands had no effect on two units.
+- **TCP:** port 502, unit ID 1, functions 03/04/06/16, `allowed_ips`, one client at a time.
+  **Loxone:** set the Modbus server [timeout to 1000 ms](integration/loxone/README.md#required-settings-modbus-tcp).
 - **RTU (v2.0):** default address **69**, 9600 8N1; address/baud rate in registers 30/31 or in the web UI fields
   "RTU address" / "RTU baud rate" (baud rate after restart).
 - Register map and behaviour: **[`docs/registers.md`](docs/registers.md)**.
