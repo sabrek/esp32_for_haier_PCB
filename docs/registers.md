@@ -7,7 +7,7 @@ Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for
 
 | | |
 |---|---|
-| Modbus TCP | port **502**, unit ID **1** (also answers 0 and 255); only clients listed in `allowed_ips` (substitutions `modbus_client_1/2` in `esp_for_hon_pcb.yaml`); one client at a time, disconnected after 60 s idle |
+| Modbus TCP | port **502**, unit ID **1** (also answers 0 and 255); only clients listed in `allowed_ips` (substitutions `modbus_client_1/2` in `esp_for_hon_pcb.yaml`); one client at a time, disconnected after 60 s idle. Use a client timeout of about 1000 ms, not 60 ms (Wi-Fi replies often take over 100 ms); for Loxone see the [required settings](../integration/loxone/README.md#required-settings-modbus-tcp) |
 | Modbus RTU (v2.0) | connector J3 (A, B, GND), **not isolated — see Safety in the [README](../README.md)**, default address **69**, **9600 8N1**; address and baud rate in registers 30/31 or in the web UI |
 | Registers | holding, 16 bit; read with **03** (or 04), write with **06** (or 16) |
 | Addressing | address = register number counted from 0 (no −40001 offset) |

@@ -17,12 +17,38 @@ The direction is always Loxone → ESP_for_hOn_PCB, so only Loxone needs to reac
 1. In `firmware/esp_for_hon_pcb.yaml` set `modbus_client_1` to the Miniserver's IP (e.g. `192.168.1.10/32`).
 2. Loxone Config → Network periphery → Modbus server → import `MB_ESP_for_hOn_PCB_AirConditioner.xml`; set the ESP_for_hOn_PCB's IP,
    port 502, one server per air conditioner.
+   **Then apply the [required settings](#required-settings-modbus-tcp) below: the template does not set the server timeout
+   or select a reading for use in the app.**
 3. Check "Communication OK" (register 21) first. **When it is 0, ignore all other values:** registers 0 and 1 then read
    "off" even if the unit is running. Also monitor missing Modbus responses: if the board is offline, values may be stale.
 4. **Several readings are unreliable on some units** (registers 10, 12–17, 22–26, 28, 29 and others): read
    [Known unreliable readings](../../docs/registers.md#known-unreliable-readings) first. Do not control heating with register 10.
    For alarms (register 33) require register 21 = 1, a value greater than 0 and not 65535.
 5. Start with reads only and see "Unsolicited commands" in the [README](../../README.md) before enabling writes.
+
+### Required settings (Modbus TCP)
+
+With a 60 ms timeout and no readings in use, **"off" commands from Loxone had no effect on two air conditioners**: the
+Loxone block showed "off" while the units kept heating. Set this for every air conditioner in Loxone Config:
+
+1. **Modbus server → Timeout = 1000 ms.** Over Wi-Fi, two boards usually answered after about 114 ms (117 of 120 replies
+   took longer than 60 ms). Wi-Fi power saving is the likely reason, but this is not confirmed. While a board does not
+   answer, other Modbus operations may wait for up to 1 s.
+2. **"AC - Communication OK" (register 21) → enable "Use in app"** (the label may differ by language) and keep the 20 s
+   polling cycle. Loxone only polls readings that are in use, and the board closes the connection after 60 s without
+   traffic. Loxone may then hold the board's only Modbus connection, so other Modbus clients can time out. Keep the
+   remote control or the web UI as a backup.
+3. **Every write command → repeat interval = 0.** Check it after import: in our project it was 3600 s even though the
+   template has `RepeatRate="0"`. Repeated commands can overwrite changes made with the remote control. With 0, a lost
+   command may not be sent again.
+4. **Test it:** turn heating on, change nothing for 5 minutes, turn it off in Loxone and **check the air conditioner
+   itself**. The state of the Loxone block does not prove that the unit is off. Register 21 = 1 does not prove it either:
+   it only means that the board can communicate with the air conditioner.
+
+**Test status:** after changes 1 and 2, one unit turned off both times: once after 5 min 13 s without changes and once
+after 54 s. Other units have not been tested from Loxone with these settings. Both changes were made together, so we do
+not know which one helped. The effect of polling on the connection is based on the Loxone documentation and indirect
+observations. Modbus RTU was not tested.
 
 ## HTTP
 
