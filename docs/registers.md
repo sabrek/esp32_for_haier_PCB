@@ -14,7 +14,7 @@ Source of truth: [`firmware/esp_for_hon_pcb-registers.yaml`](../firmware/esp_for
 | Types | **U16** 0…65535, **S16** −32768…32767 |
 | No value | **0x8000** for S16, **0xFFFF** for U16 — the model does not report it, or no communication with the air conditioner |
 | Errors | value out of range → exception **03**; write to a read-only or missing register → exception **02** |
-| Free addresses | 35–39 and 43+ — reading a block across them gives exception 02, so read registers one by one |
+| Free addresses | 36–39 and 43+ — reading a block across them gives exception 02, so read registers one by one |
 | Model support | not every Haier model supports everything (Away, Health, some outdoor sensors) — then a write changes nothing and a read returns "no value" or a constant |
 
 ## Known unreliable readings
@@ -83,6 +83,7 @@ indoor unit in heating and another in cooling at the same time unless your syste
 | 32 | Electric heater | R | U16 | 0/1 |
 | 33 | Active alarms | R | U16 | number of active alarms; 65535 = no data |
 | 34 | Alarm code | R | S16 | last active alarm code, -1 = none |
+| 35 | ESP32 temperature | R | S16 | ×0.1 °C; board die temperature (firmware 1.0.2+), a few °C above the air in the control box |
 | 40 | Vertical airflow | R/W | U16 | 0 auto (swing), 1 health up, 2 max up, 3 up, 4 center, 5 down, 6 max down, 7 health down |
 | 41 | Horizontal airflow | R/W | U16 | 0 auto (swing), 1 max left, 2 left, 3 center, 4 right, 5 max right |
 | 42 | Cleaning | R/W | U16 | read: 0 none, 1 self cleaning, 2 sterilization; write: 1 = start self cleaning, 2 = start sterilization 56 °C |

@@ -24,7 +24,7 @@ esphome:
   friendly_name: ${friendly}
   project:
     name: sabr.ESP_for_hOn_PCB
-    version: "1.0.1"
+    version: "1.0.2"
   includes:
     - esp_for_hon_pcb_modbus.h
 

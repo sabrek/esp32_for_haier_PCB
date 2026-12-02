@@ -99,16 +99,17 @@ diagnostics (temperatures, expansion valve, fans, four-way valve, heater), alarm
 
 | Tag | Firmware | Changes |
 |---|---|---|
+| `v1.0.2` / `v2.0.2` | 1.0.2 / 2.0.2 | **Register 35: ESP32 temperature** (×0.1 °C), Loxone Modbus template 1.3 (adds register 35) |
 | `v1.0.1` / `v2.0.1` (board v1.0 / v2.0) | `project.version` 1.0.1 / 2.0.1 | **No value instead of wrong readings** (registers 12–17, 22–29, 32, 33; register 26 now in %; new "Diagnostic data OK" in the web UI, see [registers](docs/registers.md)), **ESP32 temperature sensor**, Loxone Modbus template 1.2 (temperatures 22–25 divided by 10, without registers 13, 15–17, 28) |
 | — | 1.0 / 2.0 | first release |
 
-**Please update to 1.0.1 / 2.0.1.** Control and the register encoding did not change, so existing Loxone templates keep
-working; with template 1.2 you get the correct scaling of registers 22–25. Update over Wi-Fi (OTA) with the same
+**Please update to 1.0.2 / 2.0.2.** Control and the register encoding did not change, so existing Loxone templates keep
+working; with template 1.3 you get the correct scaling of registers 22–25 and register 35. Update over Wi-Fi (OTA) with the same
 `secrets.yaml` as before. Tested on five U-AC / U-ACG units (board v1.0): all came back after about 8 s with the same settings.
 
 ### Board temperature (ESP32 sensor)
 
-The board reports **"ESP32 temperature"** (web UI and REST `/sensor/ESP32 temperature`), the die temperature of the
+The board reports **"ESP32 temperature"** (web UI, REST `/sensor/ESP32 temperature` and, from 1.0.2, Modbus register 35), the die temperature of the
 ESP32-C3 read every 60 s. Keep it enabled and check it after installation: the indoor unit's control box can get hot
 (heat exchanger at 40–50 °C while heating) and the LDO's safe margin depends on that. The die runs a few °C above the
 air around the board (self-heating, Wi-Fi), so treat it as an upper estimate of the box temperature. Measured on five

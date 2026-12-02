@@ -171,6 +171,9 @@
 - address: 34         # Alarm code: last active alarm code, -1 = none (R)
   read_lambda: |-
     return id(ostatni_alarm);
+- address: 35         # ESP32 temperature: ×0.1 °C; board die temperature (firmware 1.0.2+), a few °C above the air in the control box (R)
+  read_lambda: |-
+    return esp_for_hon_pcb::i16x10(id(t_esp).state);
 # --- airflow settings and cleaning ---
 - address: 40         # Vertical airflow: 0 auto (swing), 1 health up, 2 max up, 3 up, 4 center, 5 down, 6 max down, 7 health down (R/W)
   read_lambda: |-
