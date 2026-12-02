@@ -60,12 +60,12 @@ indoor unit in heating and another in cooling at the same time unless your syste
 | 9 | Health mode | R/W | U16 | 0/1 (ionizer, if the model has it) |
 | 10 | Room temperature | R | S16 | ×0.1 °C; do not use to control heating (see docs/registers.md) |
 | 11 | Outdoor temperature | R | S16 | ×0.1 °C |
-| 12 | Indoor coil temperature | R | S16 | ×0.1 °C; may be shared or a raw zero (-20 °C) |
-| 13 | Action | R | U16 | always 0, do not use (not set by the haier component) |
-| 14 | Compressor frequency | R | U16 | Hz; shared on multi-split, always 0 on U-ACG |
-| 15 | Compressor current | R | U16 | ×0.1 A; wrong on U-AC and U-ACG, do not use |
-| 16 | Humidity | R | U16 | % (if the model reports it; may always be 0) |
-| 17 | Power | R | U16 | W (if the model reports it; may always be 0) |
+| 12 | Indoor coil temperature | R | S16 | ×0.1 °C; may be shared on multi-split |
+| 13 | Action | R | U16 | always no value (not set by the haier component) |
+| 14 | Compressor frequency | R | U16 | Hz; shared on multi-split |
+| 15 | Compressor current | R | U16 | ×0.1 A; no value if the unit does not report it |
+| 16 | Humidity | R | U16 | %; no value if the unit reports 0 |
+| 17 | Power | R | U16 | W; no value until the unit reports a value > 0 |
 | 18 | Compressor running | R | U16 | 0/1 |
 | 19 | Defrost | R | U16 | 0/1 |
 | 20 | Wi-Fi signal | R | S16 | dBm |
@@ -74,7 +74,7 @@ indoor unit in heating and another in cooling at the same time unless your syste
 | 23 | Defrost temperature | R | S16 | ×0.1 °C (outdoor unit defrost sensor) |
 | 24 | Outdoor unit air in | R | S16 | ×0.1 °C |
 | 25 | Outdoor unit air out | R | S16 | ×0.1 °C; probably not air temperature |
-| 26 | Expansion valve opening | R | U16 | valve steps |
+| 26 | Expansion valve opening | R | U16 | % |
 | 27 | Indoor fan running | R | U16 | 0/1 |
 | 28 | Outdoor fan running | R | U16 | 0/1 |
 | 29 | Four-way valve | R | U16 | 0/1 (cooling ↔ heating) |

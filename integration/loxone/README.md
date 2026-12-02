@@ -6,7 +6,7 @@ acknowledged, each value has its own polling cycle).
 | | **Modbus TCP (recommended)** | HTTP |
 |---|---|---|
 | Loxone object | Modbus server (TCP) | Virtual HTTP input + virtual output |
-| Template | `MB_ESP_for_hOn_PCB_AirConditioner.xml` (38 reads, 13 writes) | `VIH_ESP_for_hOn_PCB_AirConditioner.xml` (35 fields) |
+| Template | `MB_ESP_for_hOn_PCB_AirConditioner.xml` (37 reads, 13 writes) | `VIH_ESP_for_hOn_PCB_AirConditioner.xml` (34 fields) |
 | Security | `allowed_ips` list in the firmware | web password (HTTP basic) |
 | Map | [`../../docs/registers.md`](../../docs/registers.md) | fields below |
 
@@ -36,7 +36,7 @@ does not set it.
 `http://admin:<web_password>@<board-ip>/text_sensor/Status`, polling 20 s. Example of the text:
 
 ```
-esp_for_hon_pcb;onoff=1;mode=2;t_set=24.0;t_room=26.5;fan=2;action=2;t_outdoor=31.0;...;alarms=0;alarm=-1;ok=1
+esp_for_hon_pcb;onoff=1;mode=2;t_set=24.0;t_room=26.5;fan=2;t_outdoor=31.0;...;alarms=0;alarm=-1;ok=1
 ```
 
 **The same readings are unreliable over HTTP** (`t_room`, `t_coil_in`, `action`, `comp_a` and others; see above).

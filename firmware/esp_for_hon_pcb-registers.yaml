@@ -91,30 +91,30 @@
 - address: 11         # Outdoor temperature: ×0.1 °C (R)
   read_lambda: |-
     return esp_for_hon_pcb::i16x10(id(t_zewn).state);
-- address: 12         # Indoor coil temperature: ×0.1 °C; may be shared or a raw zero (-20 °C) (R)
+- address: 12         # Indoor coil temperature: ×0.1 °C; may be shared on multi-split (R)
   read_lambda: |-
-    return esp_for_hon_pcb::i16x10(id(t_parownik).state);
-- address: 13         # Action: always 0, do not use (not set by the haier component) (R)
+    return id(diag_ok).state ? esp_for_hon_pcb::i16x10(id(t_parownik).state) : -32768;
+- address: 13         # Action: always no value (not set by the haier component) (R)
   read_lambda: |-
-    return (int) id(haier_ac).action;
-- address: 14         # Compressor frequency: Hz; shared on multi-split, always 0 on U-ACG (R)
+    return 0xFFFF;
+- address: 14         # Compressor frequency: Hz; shared on multi-split (R)
   read_lambda: |-
-    return esp_for_hon_pcb::u16(id(spr_hz).state);
-- address: 15         # Compressor current: ×0.1 A; wrong on U-AC and U-ACG, do not use (R)
+    return id(diag_ok).state ? esp_for_hon_pcb::u16(id(spr_hz).state) : 0xFFFF;
+- address: 15         # Compressor current: ×0.1 A; no value if the unit does not report it (R)
   read_lambda: |-
-    return esp_for_hon_pcb::u16(id(spr_a).state, 10.0f);
-- address: 16         # Humidity: % (if the model reports it; may always be 0) (R)
+    return id(diag_ok).state ? esp_for_hon_pcb::u16(id(spr_a).state, 10.0f) : 0xFFFF;
+- address: 16         # Humidity: %; no value if the unit reports 0 (R)
   read_lambda: |-
     return esp_for_hon_pcb::u16(id(wilg).state);
-- address: 17         # Power: W (if the model reports it; may always be 0) (R)
+- address: 17         # Power: W; no value until the unit reports a value > 0 (R)
   read_lambda: |-
-    return esp_for_hon_pcb::u16(id(moc).state);
+    return id(diag_ok).state ? esp_for_hon_pcb::u16(id(moc).state) : 0xFFFF;
 - address: 18         # Compressor running: 0/1 (R)
   read_lambda: |-
-    return id(spr_on).has_state() ? (id(spr_on).state ? 1 : 0) : 0xFFFF;
+    return id(diag_ok).state && id(spr_on).has_state() ? (id(spr_on).state ? 1 : 0) : 0xFFFF;
 - address: 19         # Defrost: 0/1 (R)
   read_lambda: |-
-    return id(odszr).has_state() ? (id(odszr).state ? 1 : 0) : 0xFFFF;
+    return id(diag_ok).state && id(odszr).has_state() ? (id(odszr).state ? 1 : 0) : 0xFFFF;
 - address: 20         # Wi-Fi signal: dBm (R)
   read_lambda: |-
     return esp_for_hon_pcb::i16(id(wifi_rssi).state);
@@ -134,18 +134,18 @@
 - address: 25         # Outdoor unit air out: ×0.1 °C; probably not air temperature (R)
   read_lambda: |-
     return esp_for_hon_pcb::i16x10(id(t_zew_wylot).state);
-- address: 26         # Expansion valve opening: valve steps (R)
+- address: 26         # Expansion valve opening: % (R)
   read_lambda: |-
-    return esp_for_hon_pcb::u16(id(zawor_exv).state);
+    return id(diag_ok).state ? esp_for_hon_pcb::u16(id(zawor_exv).state) : 0xFFFF;
 - address: 27         # Indoor fan running: 0/1 (R)
   read_lambda: |-
-    return esp_for_hon_pcb::bin(id(went_wew));
+    return id(diag_ok).state ? esp_for_hon_pcb::bin(id(went_wew)) : 0xFFFF;
 - address: 28         # Outdoor fan running: 0/1 (R)
   read_lambda: |-
-    return esp_for_hon_pcb::bin(id(went_zew));
+    return id(diag_ok).state ? esp_for_hon_pcb::bin(id(went_zew)) : 0xFFFF;
 - address: 29         # Four-way valve: 0/1 (cooling ↔ heating) (R)
   read_lambda: |-
-    return esp_for_hon_pcb::bin(id(zawor_4d));
+    return id(diag_ok).state ? esp_for_hon_pcb::bin(id(zawor_4d)) : 0xFFFF;
 # --- Modbus RTU configuration (board v2.0 only; on v1.0: read 0xFFFF, write -> exception 03) ---
 - address: 30         # RTU address: 1–247, default 69 (v2.0 only) (R/W)
   read_lambda: |-
@@ -164,10 +164,10 @@
 # --- states and alarms ---
 - address: 32         # Electric heater: 0/1 (R)
   read_lambda: |-
-    return esp_for_hon_pcb::bin(id(grzalka));
+    return id(diag_ok).state ? esp_for_hon_pcb::bin(id(grzalka)) : 0xFFFF;
 - address: 33         # Active alarms: number of active alarms; 65535 = no data (R)
   read_lambda: |-
-    return (int) id(haier_ac).get_active_alarm_count();
+    return esp_for_hon_pcb::u16(id(haier_ac).get_active_alarm_count());   // NaN (brak danych) -> 0xFFFF
 - address: 34         # Alarm code: last active alarm code, -1 = none (R)
   read_lambda: |-
     return id(ostatni_alarm);

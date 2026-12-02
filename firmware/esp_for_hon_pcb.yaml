@@ -24,7 +24,7 @@ esphome:
   friendly_name: ${friendly}
   project:
     name: sabr.ESP_for_hOn_PCB
-    version: "1.0"
+    version: "1.0.1"
   includes:
     - esp_for_hon_pcb_modbus.h
 
@@ -143,34 +143,62 @@ sensor:
     indoor_coil_temperature:
       id: t_parownik
       name: Indoor coil temperature
+      filters:
+        - lambda: |-   # raw 0 in the packet = no data
+            return x == -20.0f ? NAN : x;
     compressor_frequency:
       id: spr_hz
       name: Compressor frequency
     compressor_current:
       id: spr_a
       name: Compressor current
+      filters:
+        - lambda: |-   # 0x1FF (51.1 A) = no data; more = different packet layout
+            return x > 51.05f ? NAN : x;
     humidity:
       id: wilg
       name: Humidity
+      filters:
+        - lambda: |-   # 0 % = not reported by the model
+            return x <= 0.0f ? NAN : x;
     power:
       id: moc
       name: Power
+      filters:
+        - lambda: |-   # no data until the model reports a value > 0
+            static bool seen = false;
+            if (x > 0.0f) seen = true;
+            return seen ? x : NAN;
     # outdoor unit diagnostics (if the model reports them)
     outdoor_coil_temperature:
       id: t_wym_zew
       name: Outdoor coil temperature
+      filters:
+        - lambda: |-   # raw 0 in the packet = no data
+            return x == -64.0f ? NAN : x;
     outdoor_defrost_temperature:
       id: t_odszr
       name: Defrost temperature
+      filters:
+        - lambda: |-   # raw 0 in the packet = no data
+            return x == -64.0f ? NAN : x;
     outdoor_in_air_temperature:
       id: t_zew_wlot
       name: Outdoor unit air in
+      filters:
+        - lambda: |-   # raw 0 in the packet = no data
+            return x == -64.0f ? NAN : x;
     outdoor_out_air_temperature:
       id: t_zew_wylot
       name: Outdoor unit air out
+      filters:
+        - lambda: |-   # raw 0 in the packet = no data
+            return x == -64.0f ? NAN : x;
     expansion_valve_open_degree:
       id: zawor_exv
       name: Expansion valve opening
+      filters:
+        - multiply: 100   # haier reports a 0–1 fraction, but the unit is %
   - platform: template
     id: alarmy_liczba
     name: Active alarms
@@ -179,6 +207,12 @@ sensor:
     lambda: return id(haier_ac).get_active_alarm_count();
   - platform: uptime
     name: Uptime
+  # ESP32-C3 die temperature: rough estimate of the temperature inside the indoor unit's control box,
+  # next to the LDO (U2). Reads a few °C above ambient (self-heating, Wi-Fi).
+  - platform: internal_temperature
+    id: t_esp
+    name: ESP32 temperature
+    update_interval: 60s
 
 button:
   - platform: restart
@@ -219,6 +253,15 @@ select:
       name: Horizontal airflow
 
 binary_sensor:
+  # Diagnostic data ("big data" packet) is valid when at least one outdoor temperature is not a raw zero.
+  # U-ACG units send a different packet layout (zeros and an out-of-range current), so it is always off there.
+  - platform: template
+    id: diag_ok
+    name: Diagnostic data OK
+    entity_category: diagnostic
+    lambda: |-
+      return !std::isnan(id(t_wym_zew).state) || !std::isnan(id(t_odszr).state) ||
+             !std::isnan(id(t_zew_wlot).state) || !std::isnan(id(t_zew_wylot).state);
   - platform: haier
     haier_id: haier_ac
     compressor_status:
@@ -269,21 +312,21 @@ text_sensor:
       auto bs = [](binary_sensor::BinarySensor *x) { return x->has_state() ? (x->state ? 1.0f : 0.0f) : NAN; };
       auto code = [](int32_t v) { return v == 0xFFFF ? NAN : (float) v; };
       auto &c = *id(haier_ac);
+      const bool dg = id(diag_ok).state;
       bool ok = !std::isnan(c.current_temperature);
       add("onoff", c.mode == climate::CLIMATE_MODE_OFF ? 0 : 1, 0);
       add("mode", (float) c.mode, 0);
       add("t_set", c.target_temperature, 1);
       add("t_room", c.current_temperature, 1);
       add("fan", c.fan_mode.has_value() ? (float) *c.fan_mode : NAN, 0);
-      add("action", (float) c.action, 0);
       add("t_outdoor", id(t_zewn).state, 1);
-      add("t_coil_in", id(t_parownik).state, 1);
-      add("comp_hz", id(spr_hz).state, 0);
-      add("comp_a", id(spr_a).state, 1);
+      add("t_coil_in", dg ? id(t_parownik).state : NAN, 1);
+      add("comp_hz", dg ? id(spr_hz).state : NAN, 0);
+      add("comp_a", dg ? id(spr_a).state : NAN, 1);
       add("hum", id(wilg).state, 0);
-      add("power_w", id(moc).state, 0);
-      add("comp_run", bs(id(spr_on)), 0);
-      add("defrost_run", bs(id(odszr)), 0);
+      add("power_w", dg ? id(moc).state : NAN, 0);
+      add("comp_run", dg ? bs(id(spr_on)) : NAN, 0);
+      add("defrost_run", dg ? bs(id(odszr)) : NAN, 0);
       add("rssi", id(wifi_rssi).state, 0);
       add("preset", (float) esp_for_hon_pcb::preset_to_modbus(c.preset), 0);
       add("quiet", c.get_quiet_mode_state() ? 1 : 0, 0);
@@ -297,11 +340,11 @@ text_sensor:
       add("t_defrost", id(t_odszr).state, 1);
       add("t_odu_in", id(t_zew_wlot).state, 1);
       add("t_odu_exh", id(t_zew_wylot).state, 1);
-      add("exv", id(zawor_exv).state, 0);
-      add("fan_in_run", bs(id(went_wew)), 0);
-      add("fan_out_run", bs(id(went_zew)), 0);
-      add("valve4", bs(id(zawor_4d)), 0);
-      add("heater", bs(id(grzalka)), 0);
+      add("exv", dg ? id(zawor_exv).state : NAN, 0);
+      add("fan_in_run", dg ? bs(id(went_wew)) : NAN, 0);
+      add("fan_out_run", dg ? bs(id(went_zew)) : NAN, 0);
+      add("valve4", dg ? bs(id(zawor_4d)) : NAN, 0);
+      add("heater", dg ? bs(id(grzalka)) : NAN, 0);
       add("alarms", c.get_active_alarm_count(), 0);
       add("alarm", (float) id(ostatni_alarm), 0);   // -1 = no active alarm
       s += ok ? "ok=1" : "ok=0";
